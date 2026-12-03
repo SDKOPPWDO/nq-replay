@@ -1607,9 +1607,9 @@ svg[onmousemove^="chartXHair"]{cursor:crosshair;}
   <div class="topbar">
     <span class="app-title"><span class="mkt-switch" title="切換商品：NQ／台指（兩邊各自保留進度、筆記、交易紀錄）"><button data-m="nq" onclick="switchMarket('nq')">NQ</button><button data-m="tx" onclick="switchMarket('tx')">台指</button></span><span id="appTitleTxt">複盤</span></span>
     <button class="day-btn" onclick="openDayCls()" title="🗂 分類：資料夾回測——只從你資料夾裡的日子隨機出題，從美股開盤前 1 分鐘開始一根一根看；也可以管理資料夾、匯出備份" style="font-size:12px;padding:0 8px;width:auto;">🗂 分類</button>
+    <button class="day-btn sns-status" onclick="snsOpen()" title="GitHub 同步設定（填 repo＋token，就會自動上傳／抓回資料）" style="font-size:12px;padding:0 8px;width:auto;">☁ 同步：未設定</button>
     <button class="day-btn" id="btnRand" onclick="toggleRandMode()" title="🎲 隨機模式：按「明天」（＋）會隨機出一天；看完按「📁 加入資料夾」分類，分過的日子就不會再隨機出現。「昨天」（－）回到上一個隨機出的日子" style="font-size:12px;padding:0 8px;width:auto;">🎲 隨機：關</button>
     <button class="day-btn" id="btnRandFolder" onclick="toggleMainFpop(this)" title="把這天加進資料夾（隨機模式下也可以用數字鍵 1～9）" style="font-size:12px;padding:0 8px;width:auto;display:none;">📁 加入資料夾 ▾</button>
-    <button class="day-btn" id="btnClsReplay" onclick="openClsReplayPicker(this)" title="只回測某一個分類或資料夾：選好後，日期上一頁/下一頁只會在有這個分類的交易日之間移動，盤中一樣一根一根看" style="font-size:12px;padding:0 8px;width:auto;">🎯 分類回測</button>
     <button class="day-btn" id="btnStartMode" onclick="toggleStartMode()" title="選擇復盤從哪裡開始（循環切換）：藍框最後一根 → 黃框最後一根 → 紅框最後一根" style="font-size:12px;padding:0 8px;width:auto;">起始：藍框最後一根</button>
     <button class="day-btn" id="btnViewMode" onclick="toggleViewMode()" title="觀看模式：所有有資料的範圍都能用滑鼠左右拉著看（不受「看不到未來」限制）；點日期會直接跳到那天。觀看模式下不能播放、不能下模擬單" style="font-size:12px;padding:0 8px;width:auto;">👁 觀看：關</button>
     <button class="day-btn tflay-btn" onclick="toggleTfLayout()" title="多個格局（例如 5K＋60K）要上下排還是左右排" style="font-size:12px;padding:0 8px;width:auto;">⬍ 上下</button>
@@ -1741,7 +1741,6 @@ svg[onmousemove^="chartXHair"]{cursor:crosshair;}
       </div>
       <div class="story-backup-bar">
         <button class="story-backup-btn" onclick="exportStoryNotes()" title="備份截圖＋模擬單交易紀錄＋學習日誌">⬇ 備份</button>
-        <button class="story-backup-btn" onclick="document.getElementById('storyImportFile').click()" title="還原截圖＋模擬單交易紀錄＋學習日誌">⬆ 匯入</button>
         <input type="file" id="storyImportFile" accept=".json" style="display:none;" onchange="importStoryNotes(this)">
       </div>
     </div>
@@ -1928,7 +1927,7 @@ svg[onmousemove^="chartXHair"]{cursor:crosshair;}
           <div class="sn-fld"><div class="sn-lb">分類</div><div class="sn-chips" id="snDTags"></div></div>
           <div class="sn-fld"><div class="sn-lb">資料夾</div><select class="sn-inp" id="snDFolder"></select></div>
           <div class="sn-actions">
-            <button class="sn-btn pri" onclick="snSaveDetail()">儲存修改</button>
+            <button class="sn-btn pri" onclick="snSaveDetail(true)" title="存好之後馬上上傳到你的 GitHub repo">💾 儲存＋上傳 GitHub</button>
             <button class="sn-btn" id="snDJump" onclick="snJumpTo()" title="切到這一天">↩ 回到這根 K 棒</button>
             <button class="sn-btn danger" id="snDDel" onclick="snDeleteDetail()">刪除</button>
           </div>
@@ -3386,11 +3385,6 @@ function nqPanelInner(tf){
           <button class="zoom-btn" onclick="zoomTF('${tf}',-1)" title="顯示更多K棒">小</button>
           <button class="zoom-btn" id="latest_${tf}" style="display:none;width:auto;padding:0 6px;" onclick="panToLatest()" title="所有格局回到目前播放位置（End 鍵）">⇥ 最新</button>
           <button class="zoom-btn" onclick="zoomTF('${tf}',1)" title="顯示較少K棒">大</button>
-          <span class="wd-tools">
-            <button class="wbox-btn wd-btn-box${wboxMode?' on':''}" onclick="toggleWBoxMode()" title="畫白色方框：按下後在圖上左鍵拉框（可畫很多個）；點框內＝刪除、拖框內＝移動、拖邊角＝調整大小。再按一次（或 Esc）關閉"><span class="wbox-ico"></span></button>
-            <button class="wbox-btn wd-btn-line${wlineMode?' on':''}" onclick="toggleWLineMode()" title="畫白色水平線：按下後在圖上左鍵左右拉（可畫很多條）；點線＝刪除、拖線＝移動、拖兩端＝調整長度。再按一次（或 Esc）關閉"><span class="wline-ico"></span></button>
-            <button class="wbox-clr" onclick="clearWBoxes()" title="清除這一天的白框和白線">✕</button>
-          </span>
           </span>
           <span class="chdr-r" id="hdr_${tf}"></span>
         </div>
@@ -11006,13 +11000,14 @@ document.getElementById('snDNote').addEventListener('input',snDMarkDirty);
 document.getElementById('snDFolder').addEventListener('change',snDMarkDirty);
 ['snDFrom','snDTo'].forEach(id=>document.getElementById(id).addEventListener('input',snDMarkDirty));
 function snDClearRange(){ if(!snDEdit) return; Object.assign(snDEdit,{from:'',to:'',fromIdx:null,toIdx:null}); document.getElementById('snDFrom').value=''; document.getElementById('snDTo').value=''; snDRedraw(null); snDMarkDirty(); }
-function snSaveDetail(){
+function snSaveDetail(upload){
   const s=SN.snaps.find(x=>x.id===snSel); if(!s||!snDEdit) return;
   s.from=snNormT(document.getElementById('snDFrom').value)||''; s.to=snNormT(document.getElementById('snDTo').value)||'';
   s.fromIdx=snDEdit.fromIdx; s.toIdx=snDEdit.toIdx;
   s.note=document.getElementById('snDNote').value.trim(); s.tags=[...snDEdit.tags]; s.folder=document.getElementById('snDFolder').value;
   snDbPut(s); snRenderDay(); snRenderLib();
   const el=document.getElementById('snDSaved'); el.style.color='var(--dn)'; el.textContent='已儲存';
+  if(upload) snsUploadNow(el);
 }
 function snDeleteDetail(){
   const btn=document.getElementById('snDDel');
@@ -11188,7 +11183,7 @@ function mkClsBtn(){
   b.classList.toggle('on', !!mkCls); b.textContent = mkCls ? '✕ 關閉分類' : (has ? '🏷 已分類・編輯' : '🏷 分類這天行情');
 }
 function mkClsTool(t){ if(!mkCls) return; mkCls.tool = mkCls.tool===t ? null : t; mkClsRenderTop(); }
-function mkClsDirty(){ if(mkCls){ mkCls.dirty=true; const el=document.getElementById('mkcSaved'); if(el){ el.textContent='有修改，記得按「存到行情分類」'; el.style.color='#facc15'; } } }
+function mkClsDirty(){ if(mkCls){ mkCls.dirty=true; const el=document.getElementById('mkcSaved'); if(el){ el.textContent='有修改，記得按「💾 儲存＋上傳 GitHub」'; el.style.color='#facc15'; } } }
 // 按顏色＝開始畫這個顏色的區塊（左鍵拉框）；再按一次同一個顏色＝停止
 function mkClsColor(c){
   if(!mkCls) return;
@@ -11257,11 +11252,14 @@ function mkClsRender(){
       <div class="mkc-nb"><div class="mkc-nl"><b class="n5">5K</b> 當天</div><textarea class="sn-inp mkc-ta" id="mkcNote5" placeholder="5K 的區塊 1、2、3… 是什麼型態？你做了／沒做的原因？">${escapeHtml(mkCls.n5||'')}</textarea></div>
     </div>
     <div class="mkc-btns">
-      <button class="sn-btn pri" onclick="mkClsSave()">💾 存到行情分類</button>
+      <button class="sn-btn pri" onclick="mkClsSave(true)" title="存好之後馬上上傳到你的 GitHub repo">💾 儲存＋上傳 GitHub</button>
+      <button class="sn-btn" onclick="mkClsSave()" title="只存在這台電腦（有設定同步的話 3 秒後也會自動上傳）">只存本機</button>
       <button class="sn-btn" onclick="${mkCls.id?`snOpenLib('${mkCls.id}')`:'snOpenLib()'}">🗂 打開行情分類</button>
+      <button class="sn-btn sns-status" onclick="snsOpen()">☁ 同步：未設定</button>
       ${mkCls.id?'<button class="sn-btn danger" id="mkcDel" onclick="mkClsDelete()">刪除這天的分類</button>':''}
     </div>
-    <div class="mkc-saved" id="mkcSaved">${mkCls.dirty?'有修改，記得按「存到行情分類」':''}</div>`;
+    <div class="mkc-saved" id="mkcSaved">${mkCls.dirty?'有修改，記得按「💾 儲存＋上傳 GitHub」':''}</div>`;
+  snsSetStatus(window._snsSt);
   mkClsRenderTop();
   snRenderTagChips(document.getElementById('mkcTags'), r.tags, mkClsDirty);
   const fs=document.getElementById('mkcFolder'); snFillFolderSel(fs, r.folder); fs.onchange=()=>{ r.folder=fs.value; mkClsDirty(); };
@@ -11281,7 +11279,7 @@ function mkClsEditText(k){
   if(m.t==='text' && !v.trim()){ mkClsRemove(k); return; }
   m.text=v.trim(); mkClsDirty(); mkClsRender(); mkovChart.renderAll();
 }
-function mkClsSave(){
+function mkClsSave(upload){
   if(!mkCls) return;
   const r=mkCls.rec, d=r.day, items=mkovTradesOf(d,true);
   const n6=document.getElementById('mkcNote60'), n5=document.getElementById('mkcNote5');
@@ -11299,6 +11297,7 @@ function mkClsSave(){
   const el=document.getElementById('mkcSaved'); if(el){ el.textContent='✓ 已存到行情分類'+(r.folder?'「'+r.folder+'」':''); el.style.color='#22c55e'; }
   snToast('已存到行情分類');
   mkovCfRefresh();
+  if(upload) snsUploadNow(document.getElementById('mkcSaved'));
 }
 function mkClsDelete(){
   if(!mkCls || !mkCls.id) return;
@@ -11622,17 +11621,30 @@ exportStoryNotes=function(){
 };
 const _snOrigImport=importStoryNotes;
 importStoryNotes=function(input){
-  const f=input.files&&input.files[0];
-  if(f) f.text().then(t=>{
-    let p; try{ p=JSON.parse(t); }catch(e){ return; }
-    if(p.market && p.market!==MARKET) return;
-    let n=0;
-    if(p.snapCfg){ (p.snapCfg.tags||[]).forEach(x=>{ if(x&&!SN.tags.includes(x)) SN.tags.push(x); }); (p.snapCfg.folders||[]).forEach(x=>{ if(x&&!SN.folders.includes(x)) SN.folders.push(x); }); snSaveCfg(); }
-    if(Array.isArray(p.snaps)){ const ids=new Set(SN.snaps.map(s=>s.id)); p.snaps.forEach(s=>{ if(s&&s.id&&s.img&&!ids.has(s.id)){ s.mkt=MARKET; SN.snaps.push(s); snDbPut(s); n++; } }); }
-    if(n){ snRenderDay(); if(snIsLibOpen()) snRenderLib(); snToast('匯入 '+n+' 張截圖'); }
-    if(Array.isArray(p.whiteDraw)) wdMergeIn(p.whiteDraw);
+  const f=input.files&&input.files[0]; if(!f) return;
+  f.text().then(t=>{
+    let p=null; try{ p=JSON.parse(t); }catch(e){}
+    // ☁ 從 GitHub 下載下來的同步檔（snaps-xx.json）：用跟同步一樣的方式合併（看誰比較新），合併完自動上傳
+    if(p && p.type==='nq-snaps-sync'){
+      if(p.market && p.market!==MARKET && !confirm('這個檔案是「'+(MKT_ALL[p.market]?MKT_ALL[p.market].name:p.market)+'」的，目前是「'+MKT.name+'」頁簽。\n確定要匯入嗎？')){ input.value=''; return; }
+      const before=SN.snaps.length;
+      try{ snrMerge(p); }catch(e){}
+      const ch=snsMerge(p);
+      snRenderDay(); if(snIsLibOpen()) snRenderLib(); try{ mkovCfRefresh(); }catch(e){}
+      snToast(ch?('匯入完成：行情分類 '+SN.snaps.length+' 筆（新增 '+Math.max(0,SN.snaps.length-before)+'）'):'檔案裡的資料這台都已經有了');
+      input.value=''; snsSchedule(); return;
+    }
+    if(p && !(p.market && p.market!==MARKET)){
+      let n=0;
+      const cfg=p.snapCfg||p.cfg;
+      if(cfg){ (cfg.tags||[]).forEach(x=>{ if(x&&!SN.tags.includes(x)) SN.tags.push(x); }); (cfg.folders||[]).forEach(x=>{ if(x&&!SN.folders.includes(x)) SN.folders.push(x); }); snSaveCfg(); }
+      // 🏷 總體行情回顧的分類（kind:'mk'）沒有圖片，以前會被跳過 → 現在一起匯入
+      if(Array.isArray(p.snaps)){ const ids=new Set(SN.snaps.map(s=>s.id)); p.snaps.forEach(s=>{ if(s&&s.id&&(s.img||s.kind==='mk')&&!ids.has(s.id)){ s.mkt=MARKET; SN.snaps.push(s); snDbPut(s, true); n++; } }); }
+      if(n){ snRenderDay(); if(snIsLibOpen()) snRenderLib(); try{ mkovCfRefresh(); }catch(e){} snToast('匯入 '+n+' 筆截圖／行情分類'); }
+      if(Array.isArray(p.whiteDraw)) wdMergeIn(p.whiteDraw);
+    }
+    _snOrigImport(input);
   });
-  _snOrigImport(input);
 };
 
 // ---- 🎯 分類回測：原本故事線的分類照樣能用，另外加上截圖的資料夾／分類 ----
@@ -11810,8 +11822,21 @@ async function snsSync(manual){
   }
 }
 
+// ---- 💾 儲存＋上傳：存好之後不等 3 秒，馬上推到 GitHub ----
+async function snsUploadNow(msgEl){
+  const say=(t,c)=>{ if(msgEl){ msgEl.textContent=t; msgEl.style.color=c; } };
+  if(!snsOn()){ say('已存在這台電腦，但還沒設定 GitHub（請填 repo 和 token）','#facc15'); snToast('先設定 GitHub 同步'); snsOpen(); return; }
+  clearTimeout(snsTimer); snsTimer=null;
+  say('☁ 上傳到 GitHub 中…','#93c5fd');
+  if(snsBusy){ snsAgain=true; await new Promise(res=>{ const t=setInterval(()=>{ if(!snsBusy&&!snsAgain){ clearInterval(t); res(); } },300); }); }
+  else await snsSync(true);
+  if(SNS.lastErr) say('⚠ 已存本機，但上傳失敗：'+SNS.lastErr,'#fca5a5');
+  else say('✓ 已存好並上傳到 GitHub（'+SNS.repo+'）','#22c55e');
+}
+
 // ---- 狀態顯示 ----
 function snsSetStatus(st){
+  window._snsSt=st;
   const t=new Date(SNS.lastOk||0), hm=String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0');
   const txt=!snsOn()?'☁ 同步：未設定'
     : st==='busy'?'☁ 同步中…'
