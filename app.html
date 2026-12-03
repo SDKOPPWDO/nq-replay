@@ -1944,7 +1944,7 @@ svg[onmousemove^="chartXHair"]{cursor:crosshair;}
 <div class="sns-ov" id="snsOv" onclick="if(event.target===this)snsClose()">
   <div class="sns-box">
     <div class="sns-h">☁ 同步到 GitHub</div>
-    <div class="sns-p">截圖、筆記、分類、資料夾、故事線、模擬單交易紀錄（目前進行中＋所有存好的版本）、學習日誌、指標和版面設定，全部會存成一個 JSON 檔放到你的 GitHub repo。換電腦或換瀏覽器時，填一樣的設定就會自動抓回來。</div>
+    <div class="sns-p">截圖、筆記、分類、資料夾、🗂 資料夾回測的資料夾、故事線、模擬單交易紀錄（目前進行中＋所有存好的版本）、學習日誌、指標和版面設定，全部會存成一個 JSON 檔放到你的 GitHub repo。換電腦或換瀏覽器時，填一樣的設定就會自動抓回來。</div>
     <label class="sns-l">Repo（帳號/名稱）<input class="sn-inp" id="snsRepo" placeholder="例如 sdkoppwdo/nq-notes" autocomplete="off"></label>
     <div class="sns-tip">建議另外開一個<b>私人 repo</b>。放 K 棒的 nq-replay 是公開的，存在那裡任何人都看得到筆記。</div>
     <label class="sns-l">Token<input class="sn-inp" id="snsToken" type="password" placeholder="github_pat_…" autocomplete="off"></label>
@@ -11930,7 +11930,18 @@ function snrCollect(){
   if(Array.isArray(storyFolders)&&storyFolders.length) m['f:folders']=storyFolders;  // 故事線分類
   wdCollect().forEach(z=>{ m['W:'+z.id]=z; });   // 白框／白線：一個框／一條線一筆，各自同步（舊版是整包一筆，會互相蓋掉）
   SNR_PREF_KEYS.forEach(k=>{ let v=null; try{ v=localStorage.getItem(k); }catch(e){} if(v!=null) m['p:'+k]=v; });   // 指標、版面等設定（一項一筆）
+  const D=snrDfs(); if(D) D.folders.forEach(f=>{ if(f&&f.name) m['D:'+f.name]={id:f.id, name:f.name, color:f.color, days:f.days||[]}; });   // 🗂 資料夾回測的資料夾（一個資料夾一筆，用名稱對應）
   return m;
+}
+// 🗂 資料夾回測的資料（dfs）在檔案後面才建立，還沒建立前先當作沒有
+function snrDfs(){ try{ return (typeof dfs!=='undefined' && dfs && Array.isArray(dfs.folders)) ? dfs : null; }catch(e){ return null; } }
+let snrDfsReady=false, snrDfsDirty=[];
+// 第一次看到資料夾：當作「很舊的版本」（另一台有改過的會優先；兩台都有同名資料夾時日子會合併）
+function snrDfsInit(){
+  if(snrDfsReady || !snrDfs()) return; snrDfsReady=true;
+  const cur=snrStr(snrCollect());
+  Object.keys(cur).forEach(k=>{ if(k.startsWith('D:') && !(k in snrLast)){ snrLast[k]=cur[k]; if(!SNS.rec[k]) SNS.rec[k]=1; } });
+  snsSave();
 }
 // 跟著同步的設定（視窗位置這種跟螢幕有關的不同步）
 const SNR_PREF_KEYS=['nqIndicatorsOn','nqIndicatorOpts','nq_start_mode','nqTfLayout','nqBtnColSide','nqCfgCollapsed','nqStoryPanelOpen','nqStatsCmpOpen','nqSneMode','nqSneTablet','nqSneDockW'];
@@ -11942,6 +11953,7 @@ Object.keys(snrLast).forEach(k=>{ if(!SNS.rec[k]) SNS.rec[k]=(k[0]==='j'&&journa
 snsSave();
 // 每 2 秒看一下有沒有變動（下單、平倉、上一步、重置、寫日誌、刪日誌…都會被抓到）
 function snrCheck(){
+  snrDfsInit();
   const cur=snrStr(snrCollect()), now=Date.now(); let changed=false, tChanged=false;
   Object.keys(cur).forEach(k=>{ if(cur[k]!==snrLast[k]){ SNS.rec[k]=now; delete SNS.recDel[k]; changed=true; if(k[0]==='t') tChanged=true; } });
   Object.keys(snrLast).forEach(k=>{ if(!(k in cur) && k!=='w:draw'){ SNS.recDel[k]=now; delete SNS.rec[k]; changed=true; if(k[0]==='t') tChanged=true; } });
@@ -11970,6 +11982,19 @@ function snrApply(k, v){
     storyFolders = Array.isArray(v) ? v : [];
   } else if(k[0]==='w'){   // 舊版整包格式：只補回沒有的，絕不整批清掉
     if(Array.isArray(v)) wdMergeIn(v);
+  } else if(k[0]==='D'){   // 🗂 資料夾回測的資料夾
+    const D=snrDfs(); if(!D) return;
+    const name=k.slice(2), i=D.folders.findIndex(f=>f.name===name);
+    if(v==null){ if(i>=0){ const id=D.folders[i].id; D.folders.splice(i,1); if(D.hist) delete D.hist['bt:'+id]; if(D.sel===id) D.sel='__all__'; } }
+    else {
+      const nf={id:(i>=0?D.folders[i].id:(v.id||'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,5))), name, color:v.color||'#94a3b8', days:[...(v.days||[])]};
+      if(i>=0 && (SNS.rec[k]||0)<=1){   // 這台的還沒改過 → 兩邊的日子合併，不要蓋掉
+        const u=[...new Set([...(D.folders[i].days||[]), ...nf.days])].sort();
+        if(u.length!==nf.days.length) snrDfsDirty.push(k);
+        nf.days=u;
+      }
+      if(i>=0) D.folders[i]=nf; else D.folders.push(nf);
+    }
   } else if(k[0]==='W'){   // 新版：單一個白框／白線
     const id=k.slice(2); zoneList=zoneList.filter(z=>!(wdIsWhite(z) && z.id===id));
     if(v && wdIsWhite(v)) zoneList.push(v);
@@ -11979,6 +12004,7 @@ function snrApply(k, v){
   }
 }
 function snrMerge(remote){
+  snrDfsInit(); snrDfsDirty=[];
   const rr=remote.recs||{}, rd=remote.recDel||{}, ch=new Set();
   Object.keys(rd).forEach(k=>{
     if((SNS.recDel[k]||0)<rd[k]) SNS.recDel[k]=rd[k];
@@ -12000,6 +12026,8 @@ function snrMerge(remote){
   snsSave();
   if(tCh){ snrSaveTrades(); try{ refreshTradePosDisplay(); if(mode1kBars.length) renderAll(); }catch(e){} }
   if(jCh){ try{ localStorage.setItem('nqJournalEntries', JSON.stringify(journalEntries)); renderJournal(); }catch(e){} }
+  if(ch.has('D')){ try{ dfsSave(); dfsRenderAll(); }catch(e){} }
+  if(snrDfsDirty.length){ const now=Date.now(); snrDfsDirty.forEach(k=>{ SNS.rec[k]=now; }); snrDfsDirty=[]; snsSave(); setTimeout(snsSchedule,0); }
   return ch.size>0;
 }
 function snrPayloadPart(){
