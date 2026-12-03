@@ -1529,7 +1529,7 @@ svg[onmousemove^="chartXHair"]{cursor:crosshair;}
 .dfs-flash{position:fixed;z-index:9500;left:50%;top:42%;transform:translate(-50%,-50%);background:rgba(24,24,30,.96);border:1px solid #444;padding:10px 18px;border-radius:10px;font-size:14px;font-weight:700;pointer-events:none;transition:opacity .3s;opacity:0;z-index:5;}
 .dcls-ov{position:fixed;inset:0;background:radial-gradient(ellipse at top,#14141a 0%,#050508 70%);z-index:700;display:none;flex-direction:column;padding:12px 14px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--t1);}
 .dcls-ov.show{display:flex;}
-.dcls-top{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;flex-shrink:0;}
+.dcls-top{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;flex-shrink:0;}
 .dcls-title{font-size:16px;font-weight:800;}
 .dcls-sum{display:flex;gap:6px;flex-wrap:wrap;}
 .dcls-sum span{font-size:11px;font-weight:700;padding:3px 9px;border-radius:12px;background:var(--bg3);border:1px solid var(--b2);color:var(--t2);}
@@ -1542,7 +1542,7 @@ svg[onmousemove^="chartXHair"]{cursor:crosshair;}
 .dcls-tf{height:28px;padding:0 11px;border-radius:7px;border:1px solid var(--b2);background:var(--bg3);color:var(--t2);font-size:11px;font-weight:800;cursor:pointer;font-family:inherit;}
 .dcls-tf.on{background:#2563eb;border-color:#2563eb;color:#fff;}
 .dcls-body{flex:1;min-height:0;display:flex;gap:10px;}
-.dcls-side{width:300px;flex-shrink:0;display:flex;flex-direction:column;background:var(--bg2);border:1px solid var(--b1);border-radius:10px;min-height:0;}
+.dcls-side{width:190px;flex-shrink:0;display:flex;flex-direction:column;background:var(--bg2);border:1px solid var(--b1);border-radius:10px;min-height:0;}
 .dcls-side-tools{display:flex;gap:6px;padding:8px;border-bottom:1px solid var(--b1);flex-shrink:0;}
 .dcls-side-tools input{flex:1;min-width:0;height:26px;border-radius:6px;border:1px solid var(--b2);background:var(--bg3);color:var(--t1);padding:0 8px;font-size:12px;font-family:inherit;}
 .dcls-side-tools select{height:26px;border-radius:6px;border:1px solid var(--b2);background:var(--bg3);color:var(--t1);font-size:11px;font-family:inherit;}
@@ -1570,7 +1570,7 @@ svg[onmousemove^="chartXHair"]{cursor:crosshair;}
 .dcls-tag.auto{background:rgba(255,255,255,.06);color:var(--t3);}
 .dcls-empty{font-size:11px;color:var(--t3);padding:6px 8px;}
 .dcls-main{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0;}
-.dcls-dhdr{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;flex-shrink:0;}
+.dcls-dhdr{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;flex-shrink:0;}
 .dcls-nav{width:30px;height:30px;border-radius:7px;border:1px solid var(--b2);background:var(--bg3);color:#fff;font-size:17px;cursor:pointer;}
 .dcls-date{font-size:16px;font-weight:800;font-family:monospace;min-width:150px;text-align:center;}
 .dcls-pos{font-size:11px;color:var(--t3);}
@@ -1580,7 +1580,15 @@ svg[onmousemove^="chartXHair"]{cursor:crosshair;}
 .dcls-boxinfo{display:flex;gap:10px;align-items:center;font-size:11px;font-family:monospace;padding:5px 10px;border-radius:8px;background:var(--bg2);border:1px solid var(--b1);}
 .dcls-boxinfo b{font-family:-apple-system,sans-serif;}
 .dcls-hint{font-size:10px;color:var(--t3);margin-left:auto;}
-.dcls-charts{flex:1;min-height:0;display:flex;}
+.dcls-charts{flex:1;min-height:0;min-width:0;display:flex;}
+.dcls-chartrow{flex:1;min-height:0;display:flex;gap:8px;}
+.dcls-rnav{width:78px;flex-shrink:0;display:flex;flex-direction:column;gap:6px;}
+.dcls-rnav .dcls-btn{width:100%;height:auto;padding:9px 4px;white-space:normal;line-height:1.25;font-size:12px;}
+.dcls-rnav .dcls-sp{flex:1;}
+.dcls-rnav .dfs-time{text-align:center;font-size:11px;line-height:1.4;}
+.dcls-rnav .dfs-time b{font-size:12px;word-break:break-all;}
+.dcls-rnav .rn-big{padding:16px 4px;font-size:13px;}
+#dclsOv.noside .dcls-side{display:none;}
 .dcls-charts .treplay-canvas-multi{flex:1;min-height:0;}
 #dclsCanvasMulti{flex-direction:column;}
 #dclsCanvasMulti.lr{flex-direction:row;}
@@ -1766,6 +1774,7 @@ svg[onmousemove^="chartXHair"]{cursor:crosshair;}
 <!-- 🗂 分類：資料夾回測（資料夾在主畫面 🎲 隨機模式裡分類） -->
 <div class="dcls-ov" id="dclsOv">
   <div class="dcls-top">
+    <button class="dcls-btn" id="dclsSideBtn" onclick="dclsToggleSide()" title="收起／打開左邊的資料夾清單">◧ 清單</button>
     <span class="dcls-title">🗂 分類</span>
     <span class="dfs-seg"><button class="on" style="cursor:default" title="只從資料夾裡的日子隨機出（可選單一資料夾，或全部一起）">📁 資料夾回測</button></span>
     <select id="dfsSel" class="dfs-sel" onchange="dfsSetSel(this.value)" title="要回測哪個資料夾"></select>
@@ -1791,7 +1800,10 @@ svg[onmousemove^="chartXHair"]{cursor:crosshair;}
     </aside>
     <section class="dcls-main">
       <div class="dcls-dhdr" id="dclsDhdr"></div>
-      <div class="dcls-charts" id="dclsCharts"><div class="treplay-canvas-multi" id="dclsCanvasMulti"></div></div>
+      <div class="dcls-chartrow">
+        <div class="dcls-charts" id="dclsCharts"><div class="treplay-canvas-multi" id="dclsCanvasMulti"></div></div>
+        <div class="dcls-rnav" id="dclsRnav"></div>
+      </div>
     </section>
   </div>
 </div>
@@ -2345,7 +2357,7 @@ function loadDay(day, startAt){
   mode1kBars=allBars['1k'];
   // NDX 改為全域連續bucket，不再逐日切；繪圖時依當前idx決定顯示到哪一根
   cur1=0; // will be set after mode check
-  hoverBar=null;panOffset={};
+  hoverBar=null;panOffset={}; fit5kOff=false;
   selectedTFs.forEach(tf=>{panOffset[tf]=0;});
   updateDateDisplay();buildUI();
   if(viewMode){ cur1=Math.max(0,mode1kBars.length-1); renderAll(); viewPanToDay(day); return; }
@@ -2416,6 +2428,28 @@ document.addEventListener('click',e=>{
   if(popup.classList.contains('show')&&!popup.contains(e.target)&&e.target.id!=='dateDisplay')popup.classList.remove('show');
 });
 
+// ---- 5K 起始位置：昨天 05:00 ----
+let fit5kOff=false, _fit5kCache={k:null,v:null};
+// 某根K棒的實際時間（毫秒），跟十字線日期用同一套算法
+function barTimeMs(idx){
+  const a=snDayStarts(); if(!a.length||idx==null||idx<a[0][0]) return null;
+  let lo=0,hi=a.length-1; while(lo<hi){ const m=(lo+hi+1)>>1; if(a[m][0]<=idx) lo=m; else hi=m-1; }
+  const [first,day,fm]=a[lo], unit=(MKT.id==='tx')?5:1;
+  const base=new Date(day+'T00:00:00'); if(MKT.id==='tx' && fm>=12*60) base.setDate(base.getDate()-1);
+  return base.getTime()+(fm+(idx-first)*unit)*60000;
+}
+// 昨天 05:00（以目前這天的日期往前一天）之後的第一根 1K idx
+function fit5kAnchorIdx(){
+  if(!currentDay || !mode1kBars.length) return null;
+  const key=currentDay+'|'+mode1kBars.length;
+  if(_fit5kCache.k===key) return _fit5kCache.v;
+  const t=new Date(currentDay+'T05:00:00'); t.setDate(t.getDate()-1); const target=t.getTime();
+  const B=mode1kBars; let lo=0, hi=B.length;
+  while(lo<hi){ const m=(lo+hi)>>1; const ms=barTimeMs(B[m].idx); if(ms==null||ms<target) lo=m+1; else hi=m; }
+  const v=lo<B.length?B[lo].idx:null;
+  _fit5kCache={k:key, v};
+  return v;
+}
 function getBarsForTF(tf){
   if(tf==='1k') return mode1kBars;
   const units={'5k':5,'15k':15,'60k':60};
@@ -2606,7 +2640,7 @@ function drawChart(id,bars,cursor,timeStep,pan){
   if(!cv||!bars.length) return;
   const tfKey=id.replace('cv_','');
   const zoom=zoomLevel[tfKey]||1;
-  const CW2=Math.max(2,Math.round(6*zoom)), CG2=Math.max(1,Math.round(2*zoom)), CS=CW2+CG2;
+  let CW2=Math.max(2,Math.round(6*zoom)), CG2=Math.max(1,Math.round(2*zoom)), CS=CW2+CG2;
   const wrap=cv.parentElement;
   const dpr=window.devicePixelRatio||2;
   const W=wrap.clientWidth||200,H=wrap.clientHeight||200;
@@ -2617,10 +2651,23 @@ function drawChart(id,bars,cursor,timeStep,pan){
   if(!vis.length) return;
   const P={t:10,r:XH_AXIS_W,b:22,l:2};
   const cW2=W-P.l-P.r,cH=H-P.t-P.b;
-  const mxC=Math.floor(cW2/CS)-PADDING_BARS;
+  let mxC=Math.floor(cW2/CS)-PADDING_BARS;
   const panC=Math.max(0,Math.min(pan,vis.length-1));
   const endIdx=Math.max(0,vis.length-1-panC);
-  const startIdx=Math.max(0,endIdx-mxC+1);
+  let startIdx=Math.max(0,endIdx-mxC+1);
+  // 5K：左邊第一根固定是「昨天 05:00」，一路到目前這根剛好塞滿畫面（手動縮放後就不自動，換天再恢復）
+  if(panC===0 && !fit5kOff && tfKey===defaultFiveKTF() && !viewMode){
+    const anc=fit5kAnchorIdx();
+    if(anc!=null){
+      let lo=0, hi=endIdx+1; while(lo<hi){ const m=(lo+hi)>>1; if(vis[m].idx<anc) lo=m+1; else hi=m; }
+      if(lo<=endIdx){
+        const n=endIdx-lo+1;
+        const cs=Math.min(cW2/(n+PADDING_BARS), 8*5);   // 一根最寬 40px
+        CS=cs; CW2=Math.max(1, cs*0.72); CG2=cs-CW2; mxC=n; startIdx=lo;
+        zoomLevel[tfKey]=Math.max(0.15, cs/8);   // 之後拖曳／縮放從這個比例接著
+      }
+    }
+  }
   const view=vis.slice(startIdx,endIdx+1);
   if(!view.length) return;
 
@@ -3932,6 +3979,7 @@ let tradeUndoStack = []; // 每次下單前的狀態快照，供「上一步」�
 const TRADE_UNDO_MAX = 50; // 最多保留50步，避免無限增長
 
 function zoomTF(tf, dir){
+  if(tf===defaultFiveKTF()) fit5kOff=true;
   // dir=1: 放大(較少K棒,CW變大), dir=-1: 縮小(較多K棒,CW變小)
   let z = zoomLevel[tf] || 1;
   z = dir === 1 ? z * 1.25 : z / 1.25;
@@ -14163,19 +14211,32 @@ function dfsRenderHdr(){
   const d=dclsDay, h=dfsHist(), k1=dfsFull('1k'), cb=k1[barPosAtIdx(k1,dfsCur)];
   const mine=dfs.folders.filter(f=>f.days.includes(d));
   el.innerHTML=`
-    <button class="dcls-btn dfs-day" onclick="dfsPrev()" title="上一天（↑ 或 －）">⏮ 上一天</button>
-    <button class="dcls-btn dfs-day pri" onclick="dfsNext()" title="下一天：隨機出一天（↓ 或 ＋）">下一天 ⏭</button>
-    <span class="dcls-date">${d}（${weekdayZh(d)}）</span>
-    <span class="dfs-time">第 ${h.ptr+1} 天・<b>${cb?cb.ts:'—'}</b></span>
-    <button class="dcls-btn" onclick="dfsStep(-1)" title="上一根（←）">◀ 上一根</button>
-    <button class="dcls-btn" onclick="dfsStep(1)" title="下一根（→ 或 空白鍵）">下一根 ▶</button>
+    <span class="dcls-date" title="← → 上一根／下一根・↑ ↓ 上一天／下一天（資料夾裡隨機）・數字鍵 1~9 加入／拿出資料夾">${d}（${weekdayZh(d)}）</span>
     <div class="dfs-add"><span>加入資料夾</span>
       ${dfs.folders.map((f,i)=>{ const on=f.days.includes(d); return `<button class="dfs-fb${on?' on':''}" style="--c:${f.color}" onclick="dfsToggleIn('${f.id}')" title="${on?'再按一次＝拿出來':'加進這個資料夾'}${i<9?`（數字鍵 ${i+1}）`:''}">${on?'✓ ':''}${dclsEsc(f.name)}</button>`; }).join('')}
       <input id="dfsNew2" placeholder="新資料夾…" maxlength="40" onkeydown="if(event.key==='Enter')dfsNewFolder(true)"><button class="dcls-btn" style="height:24px;font-size:11px" onclick="dfsNewFolder(true)" title="建立新資料夾，並把這天加進去">＋</button>
     </div>
-    <button class="dcls-btn" onclick="dclsGoMain()" title="關掉分類，到主畫面復盤這一天">▶ 主畫面復盤這天</button>
-    <span class="dcls-hint">← → 上一根／下一根・↑ ↓ 上一天／下一天（資料夾裡隨機）・數字鍵 1~9 加入／拿出資料夾</span>`;
+    <button class="dcls-btn" onclick="dclsGoMain()" title="關掉分類，到主畫面復盤這一天">▶ 主畫面復盤這天</button>`;
+  // 右邊直排：上一天／下一天 在上，上一根／下一根 在下（下一根最下面）
+  const rn=document.getElementById('dclsRnav');
+  if(rn) rn.innerHTML=`
+    <button class="dcls-btn dfs-day" onclick="dfsPrev()" title="上一天（↑ 或 －）">⏮<br>上一天</button>
+    <button class="dcls-btn dfs-day pri" onclick="dfsNext()" title="下一天：隨機出一天（↓ 或 ＋）">⏭<br>下一天</button>
+    <span class="dcls-sp"></span>
+    <span class="dfs-time">第 ${h.ptr+1} 天<br><b>${cb?cb.ts:'—'}</b></span>
+    <button class="dcls-btn" onclick="dfsStep(-1)" title="上一根（←）">◀<br>上一根</button>
+    <button class="dcls-btn pri rn-big" onclick="dfsStep(1)" title="下一根（→ 或 空白鍵）">▶<br>下一根</button>`;
 }
+// 左邊資料夾清單：收起來讓圖變寬（記在這台電腦）
+function dclsToggleSide(force){
+  const ov=document.getElementById('dclsOv'); if(!ov) return;
+  const hide=(force===undefined)?!ov.classList.contains('noside'):force;
+  ov.classList.toggle('noside', hide);
+  const b=document.getElementById('dclsSideBtn'); if(b) b.classList.toggle('pri', !hide);
+  try{ localStorage.setItem('dclsNoSide', hide?'1':'0'); }catch(e){}
+  if(force===undefined){ try{ requestAnimationFrame(()=>dclsChart.renderAll()); }catch(e){} }
+}
+try{ if(localStorage.getItem('dclsNoSide')==='1') setTimeout(()=>dclsToggleSide(true),0); else setTimeout(()=>dclsToggleSide(false),0); }catch(e){}
 function dclsGoMain(){ const d=dclsDay; closeDayCls(); try{ loadDay(d); }catch(e){ console.warn(e); } }
 
 // ---------- 格局 ----------
