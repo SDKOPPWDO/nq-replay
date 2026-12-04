@@ -1583,11 +1583,10 @@ svg[onmousemove^="chartXHair"]{cursor:crosshair;}
 .dcls-charts{flex:1;min-height:0;min-width:0;display:flex;}
 .dcls-chartrow{flex:1;min-height:0;display:flex;gap:8px;}
 .dcls-rnav{width:78px;flex-shrink:0;display:flex;flex-direction:column;gap:6px;}
-.dcls-rnav .dcls-btn{width:100%;height:auto;padding:9px 4px;white-space:normal;line-height:1.25;font-size:12px;}
+.dcls-rnav .cbtn{width:100%;flex-shrink:0;}
 .dcls-rnav .dcls-sp{flex:1;}
 .dcls-rnav .dfs-time{text-align:center;font-size:11px;line-height:1.4;}
 .dcls-rnav .dfs-time b{font-size:12px;word-break:break-all;}
-.dcls-rnav .rn-big{padding:16px 4px;font-size:13px;}
 #dclsOv.noside .dcls-side{display:none;}
 .dcls-charts .treplay-canvas-multi{flex:1;min-height:0;}
 #dclsCanvasMulti{flex-direction:column;}
@@ -2094,7 +2093,7 @@ const DATA_BIN_URL = DATA_REPO_BASE + MKT.dataFile;
 const DATA_VERSION_URL = DATA_REPO_BASE + MKT.versionFile;
 const NDX_BIN_URL = DATA_REPO_BASE + "ndx.bin";
 const UP='#c21818',DN='#0edb21',CW=6,CG=2,PADDING_BARS=2;
-let zoomLevel={'1k':1,'5k':1,'15k':1,'60k':1,'ndx':1}; // multiplier: >1 = more bars (smaller), <1 = fewer bars (bigger)
+let zoomLevel={'1k':0.8,'5k':1,'15k':1,'60k':1,'ndx':1}; // multiplier: >1 = more bars (smaller), <1 = fewer bars (bigger)
 let maConfig=[{p:5,c:'#f97316',on:true},{p:10,c:'#00bfff',on:true},{p:20,c:'#ff69b4',on:true},{p:60,c:'#ffff00',on:true},{p:240,c:'#ffffff',on:true}];
 const PALETTE=['#ef4444','#fb923c','#f5c842','#22c55e','#14b8a6','#38bdf8','#3b82f6','#a78bfa','#ec4899','#ffffff','#fca5a5','#fdba74','#fde68a','#86efac','#99f6e4','#7dd3fc','#93c5fd','#c4b5fd','#f9a8d4','#94a3b8'];
 const TF_ORDER=['1k','5k','15k','60k'];
@@ -2428,7 +2427,7 @@ document.addEventListener('click',e=>{
   if(popup.classList.contains('show')&&!popup.contains(e.target)&&e.target.id!=='dateDisplay')popup.classList.remove('show');
 });
 
-// ---- 5K 起始位置：昨天 05:00 ----
+// ---- 5K 起始位置：昨天 01:00 ----
 let fit5kOff=false, _fit5kCache={k:null,v:null};
 // 某根K棒的實際時間（毫秒），跟十字線日期用同一套算法
 function barTimeMs(idx){
@@ -2438,17 +2437,22 @@ function barTimeMs(idx){
   const base=new Date(day+'T00:00:00'); if(MKT.id==='tx' && fm>=12*60) base.setDate(base.getDate()-1);
   return base.getTime()+(fm+(idx-first)*unit)*60000;
 }
-// 昨天 05:00（以目前這天的日期往前一天）之後的第一根 1K idx
+// 昨天 01:00（以這天的日期往前一天）之後的第一根 1K idx
 function fit5kAnchorIdx(){
   if(!currentDay || !mode1kBars.length) return null;
   const key=currentDay+'|'+mode1kBars.length;
   if(_fit5kCache.k===key) return _fit5kCache.v;
-  const t=new Date(currentDay+'T05:00:00'); t.setDate(t.getDate()-1); const target=t.getTime();
-  const B=mode1kBars; let lo=0, hi=B.length;
-  while(lo<hi){ const m=(lo+hi)>>1; const ms=barTimeMs(B[m].idx); if(ms==null||ms<target) lo=m+1; else hi=m; }
-  const v=lo<B.length?B[lo].idx:null;
+  const v=anchorIdxFrom(mode1kBars, currentDay);
   _fit5kCache={k:key, v};
   return v;
+}
+// 在一串K棒裡找「day 的前一天 01:00」之後的第一根，回傳它的 idx
+function anchorIdxFrom(B, day){
+  if(!B||!B.length||!day) return null;
+  const t=new Date(day+'T01:00:00'); t.setDate(t.getDate()-1); const target=t.getTime();
+  { let lo=0, hi=B.length;
+  while(lo<hi){ const m=(lo+hi)>>1; const ms=barTimeMs(B[m].idx); if(ms==null||ms<target) lo=m+1; else hi=m; }
+  return lo<B.length?B[lo].idx:null; }
 }
 function getBarsForTF(tf){
   if(tf==='1k') return mode1kBars;
@@ -2655,7 +2659,7 @@ function drawChart(id,bars,cursor,timeStep,pan){
   const panC=Math.max(0,Math.min(pan,vis.length-1));
   const endIdx=Math.max(0,vis.length-1-panC);
   let startIdx=Math.max(0,endIdx-mxC+1);
-  // 5K：左邊第一根固定是「昨天 05:00」，一路到目前這根剛好塞滿畫面（手動縮放後就不自動，換天再恢復）
+  // 5K：左邊第一根固定是「昨天 01:00」，一路到目前這根剛好塞滿畫面（手動縮放後就不自動，換天再恢復）
   if(panC===0 && !fit5kOff && tfKey===defaultFiveKTF() && !viewMode){
     const anc=fit5kAnchorIdx();
     if(anc!=null){
@@ -3921,13 +3925,15 @@ function wdNewId(){ return 'w'+Date.now().toString(36)+Math.random().toString(36
 function wdCollect(){ return zoneList.filter(wdIsWhite).map(z=>{ if(!z.id) z.id=wdNewId(); return z; }); }
 function wdSave(){ try{ localStorage.setItem(WD_KEY, JSON.stringify(wdCollect())); }catch(e){ console.warn('[白框] 儲存失敗', e); } }
 function wdReplace(list){ zoneList = zoneList.filter(z=>!wdIsWhite(z)).concat((Array.isArray(list)?list:[]).filter(wdIsWhite)); }
-function wdMergeIn(list){   // 匯入用：只補回目前沒有的
+function wdMergeIn(list){ return 0; }
+function _wdMergeInOld(list){
   const ids=new Set(zoneList.map(z=>z.id).filter(Boolean)); let n=0;
   (Array.isArray(list)?list:[]).forEach(z=>{ if(wdIsWhite(z) && !(z.id && ids.has(z.id))){ zoneList.push(z); n++; } });
   if(n){ wdSave(); if(mode1kBars.length) renderAll(); }
   return n;
 }
-(function wdLoad(){ try{ const t=JSON.parse(localStorage.getItem(WD_KEY)||'null'); if(Array.isArray(t)) wdReplace(t); }catch(e){} })();
+// 白框／白線（平行線）已取消：開啟時清掉舊的，也不再從同步或備份帶回來
+(function wdLoad(){ try{ localStorage.setItem(WD_KEY,'[]'); }catch(e){} zoneList=zoneList.filter(z=>!wdIsWhite(z)); })();
 function clearZones(){ zoneList=[]; zoneDraft=null; if(mode1kBars.length) renderAll(); }
 
 // 切換「復盤起始時段」：開盤 → 盤前 → 早上8點 → 中午12點 → 下午3點 → 開盤（循環；台指沒有下午3點）
@@ -12028,8 +12034,7 @@ function snrApply(k, v){
     const d=k.slice(2); if(v==null) delete storyNotes[d]; else storyNotes[d]=v;
   } else if(k[0]==='f'){
     storyFolders = Array.isArray(v) ? v : [];
-  } else if(k[0]==='w'){   // 舊版整包格式：只補回沒有的，絕不整批清掉
-    if(Array.isArray(v)) wdMergeIn(v);
+  } else if(k[0]==='w'){   // 白框／白線已取消：不帶回來
   } else if(k[0]==='D'){   // 🗂 資料夾回測的資料夾
     const D=snrDfs(); if(!D) return;
     const name=k.slice(2), i=D.folders.findIndex(f=>f.name===name);
@@ -12044,8 +12049,7 @@ function snrApply(k, v){
       if(i>=0) D.folders[i]=nf; else D.folders.push(nf);
     }
   } else if(k[0]==='W'){   // 新版：單一個白框／白線
-    const id=k.slice(2); zoneList=zoneList.filter(z=>!(wdIsWhite(z) && z.id===id));
-    if(v && wdIsWhite(v)) zoneList.push(v);
+    const id=k.slice(2); zoneList=zoneList.filter(z=>!(wdIsWhite(z) && z.id===id));   // 白框／白線已取消：只刪不加
     wdSave(); try{ if(mode1kBars.length) renderAll(); }catch(e){}
   } else if(k[0]==='p'){
     const kk=k.slice(2); if(v!=null && SNR_PREF_KEYS.includes(kk)) try{ localStorage.setItem(kk, v); }catch(e){}
@@ -14091,9 +14095,14 @@ function dfsStep(n){
   const k1=dfsFull('1k'); if(!k1.length) return;
   const p=barPosAtIdx(k1, dfsCur), q=Math.max(0, Math.min(k1.length-1, p+n));
   if(q===p){ if(n>0) dfsFlash('這天播完了，按「下一天」'); return; }
+  // 5K 左邊如果剛好是「昨天 01:00」那根，就固定住左邊（往右長）；其他照舊保留縮放往右捲
+  const keepL={};
+  Object.keys(dclsChart.view).forEach(tf=>{ const v=dclsChart.view[tf]; if(!v||tfDisp(tf)!=='5K') return;
+    const b=dclsBars(tf), anc=anchorIdxFrom(b, dclsDay); const L=v.end-v.n+1;
+    if(anc!=null && b[L] && b[L].idx>=anc && (L===0 || b[L-1].idx<anc)) keepL[tf]=anc; });
   dfsCur=k1[q].idx;
-  // 畫面跟著最新一根往右捲（保留目前的縮放）
-  Object.keys(dclsChart.view).forEach(tf=>{ const v=dclsChart.view[tf]; if(v) v.end=dclsBars(tf).length-1; });
+  Object.keys(dclsChart.view).forEach(tf=>{ const v=dclsChart.view[tf]; if(!v) return; const b=dclsBars(tf); v.end=b.length-1;
+    if(keepL[tf]!=null){ const s=b.findIndex(x=>x.idx>=keepL[tf]); if(s>=0 && s<=v.end) v.n=v.end-s+1; } });
   dfsRenderHdr(); dclsChart.renderAll();
 }
 
@@ -14216,16 +14225,28 @@ function dfsRenderHdr(){
       ${dfs.folders.map((f,i)=>{ const on=f.days.includes(d); return `<button class="dfs-fb${on?' on':''}" style="--c:${f.color}" onclick="dfsToggleIn('${f.id}')" title="${on?'再按一次＝拿出來':'加進這個資料夾'}${i<9?`（數字鍵 ${i+1}）`:''}">${on?'✓ ':''}${dclsEsc(f.name)}</button>`; }).join('')}
       <input id="dfsNew2" placeholder="新資料夾…" maxlength="40" onkeydown="if(event.key==='Enter')dfsNewFolder(true)"><button class="dcls-btn" style="height:24px;font-size:11px" onclick="dfsNewFolder(true)" title="建立新資料夾，並把這天加進去">＋</button>
     </div>
-    <button class="dcls-btn" onclick="dclsGoMain()" title="關掉分類，到主畫面復盤這一天">▶ 主畫面復盤這天</button>`;
+`;
   // 右邊直排：上一天／下一天 在上，上一根／下一根 在下（下一根最下面）
   const rn=document.getElementById('dclsRnav');
   if(rn) rn.innerHTML=`
-    <button class="dcls-btn dfs-day" onclick="dfsPrev()" title="上一天（↑ 或 －）">⏮<br>上一天</button>
-    <button class="dcls-btn dfs-day pri" onclick="dfsNext()" title="下一天：隨機出一天（↓ 或 ＋）">⏭<br>下一天</button>
-    <span class="dcls-sp"></span>
     <span class="dfs-time">第 ${h.ptr+1} 天<br><b>${cb?cb.ts:'—'}</b></span>
-    <button class="dcls-btn" onclick="dfsStep(-1)" title="上一根（←）">◀<br>上一根</button>
-    <button class="dcls-btn pri rn-big" onclick="dfsStep(1)" title="下一根（→ 或 空白鍵）">▶<br>下一根</button>`;
+    <span class="dcls-sp"></span>
+    <div class="nav-grp-lbl">換日</div>
+    <button class="cbtn dim" onclick="dfsPrev()" title="上一天（↑ 或 －）">‹ 昨天</button>
+    <button class="cbtn dim" onclick="dfsNext()" title="下一天：隨機出一天（↓ 或 ＋）">› 明天</button>
+    <div class="nav-gap"></div>
+    <div class="nav-grp-lbl">換K棒</div>
+    <button class="cbtn next" onclick="dfsStep(1)" title="下一根（→ 或 空白鍵）">▶ +1</button>
+    <button class="cbtn next" onclick="dfsStep(5)" title="往後 5 根">▶▶ +5</button>
+    <button class="cbtn dim" onclick="dfsStep(-1)" title="上一根（←）">◀ -1</button>
+    <button class="cbtn dim" onclick="dfsStep(-5)" title="往前 5 根">◀◀ -5</button>
+    <button class="cbtn dim" onclick="dfsReset()" title="回到這天的起始位置">↺ 重置</button>`;
+}
+// ↺ 重置：回到這天一開始的位置和預設縮放
+function dfsReset(){
+  if(!dclsDay) return;
+  dfsCur=dfsStartIdx(dclsDay); dclsChart.resetAll();
+  dfsRenderHdr(); requestAnimationFrame(()=>{ dclsChart.renderAll(); try{ dfsScrollToCur(); }catch(e){} });
 }
 // 左邊資料夾清單：收起來讓圖變寬（記在這台電腦）
 function dclsToggleSide(force){
@@ -14281,8 +14302,11 @@ function dclsBars(tf){
 function dclsDefView(tf, bars){
   const d=dclsDay; if(!d || !DATA[d] || !bars.length) return null;
   const end=bars.length-1, disp=tfDisp(tf);
-  if(disp==='1K') return {n:Math.min(220,bars.length), end};
+  if(disp==='1K') return {n:Math.min(275,bars.length), end};
   if(disp==='5K'){
+    // 左邊第一根＝昨天 01:00
+    const anc=anchorIdxFrom(bars, d);
+    if(anc!=null){ const s=bars.findIndex(b=>b.idx>=anc); if(s>=0 && s<=end) return {n:end-s+1, end}; }
     try{
       const runs=sessRunsFor(d), ai=runs.findIndex(r=>r.key==='asia');
       if(ai>=0){ const s=dayFindPos(bars, runs[ai].bars[0].idx, tf); if(s>=0 && s<=end) return {n:end-s+1, end}; }
