@@ -2446,10 +2446,37 @@ function fit5kAnchorIdx(){
   _fit5kCache={k:key, v};
   return v;
 }
-// 在一串K棒裡找「day 的前一天 01:00」之後的第一根，回傳它的 idx
+// 5K 固定根數：抽樣很多天，算「當天 01:00 → 某時段方框最後一根」有幾根 5K，取中位數（不受提早收盤、假日影響）
+let _fit5kN={};
+function fit5kN(key){
+  const ck=MKT.id+'|'+key+'|'+DAYS.length; if(_fit5kN[ck]) return _fit5kN[ck];
+  const tf=defaultFiveKTF(), c5=contSeries(tf), c1=contSeries('1k'); if(!c5.length||!c1.length||!DAYS.length) return 0;
+  const step=Math.max(1, Math.floor(DAYS.length/80)), cnt=[];
+  for(let k=DAYS.length-1;k>=0 && cnt.length<80;k-=step){
+    const d=DAYS[k];
+    try{
+      const runs=sessRunsFor(d); let run=null; for(let r=runs.length-1;r>=0;r--){ if(runs[r].key===key){ run=runs[r]; break; } }
+      if(!run||!run.bars.length) continue;
+      const endI=run.bars[run.bars.length-1].idx, t=new Date(d+'T01:00:00').getTime();
+      let lo=0, hi=c1.length; while(lo<hi){ const m=(lo+hi)>>1; const ms=barTimeMs(c1[m].idx); if(ms==null||ms<t) lo=m+1; else hi=m; }
+      if(lo>=c1.length || c1[lo].idx>endI) continue;
+      const a=c1[lo].idx; let l5=0, h5=c5.length; while(l5<h5){ const m=(l5+h5)>>1; if(c5[m].idx<a) l5=m+1; else h5=m; }
+      const n=barsUpperBound(c5,endI)-l5; if(n>=12) cnt.push(n);
+    }catch(e){}
+  }
+  if(!cnt.length) return 0;
+  cnt.sort((x,y)=>x-y); return (_fit5kN[ck]=cnt[cnt.length>>1]);
+}
+function fit5kSlots(tf, anc){
+  const A=allBars[tf]||[]; let lo=0, hi=A.length; while(lo<hi){ const m=(lo+hi)>>1; if(A[m].idx<anc) lo=m+1; else hi=m; }
+  return A.length-lo;
+}
+// 在一串K棒裡找「前一個交易日 01:00」之後的第一根，回傳它的 idx（週一＝上週五 01:00，避開週末空檔）
 function anchorIdxFrom(B, day){
   if(!B||!B.length||!day) return null;
-  const t=new Date(day+'T01:00:00'); t.setDate(t.getDate()-1); const target=t.getTime();
+  const di=DAYS.indexOf(day), pd=di>0?DAYS[di-1]:null;
+  let t; if(pd) t=new Date(pd+'T01:00:00'); else { t=new Date(day+'T01:00:00'); t.setDate(t.getDate()-1); }
+  const target=t.getTime();
   { let lo=0, hi=B.length;
   while(lo<hi){ const m=(lo+hi)>>1; const ms=barTimeMs(B[m].idx); if(ms==null||ms<target) lo=m+1; else hi=m; }
   return lo<B.length?B[lo].idx:null; }
@@ -2659,17 +2686,14 @@ function drawChart(id,bars,cursor,timeStep,pan){
   const panC=Math.max(0,Math.min(pan,vis.length-1));
   const endIdx=Math.max(0,vis.length-1-panC);
   let startIdx=Math.max(0,endIdx-mxC+1);
-  // 5K：左邊第一根固定是「昨天 01:00」，一路到目前這根剛好塞滿畫面（手動縮放後就不自動，換天再恢復）
+  // 5K：畫面固定裝 N 根＝「今天 01:00 → 起始模式那根（藍框／黃框／紅框最後一根）」的正常根數
+  // 每天都一樣多；提早收盤、根數不夠的日子就自動往前多抓（手動縮放後就不自動，換天再恢復）
   if(panC===0 && !fit5kOff && tfKey===defaultFiveKTF() && !viewMode){
-    const anc=fit5kAnchorIdx();
-    if(anc!=null){
-      let lo=0, hi=endIdx+1; while(lo<hi){ const m=(lo+hi)>>1; if(vis[m].idx<anc) lo=m+1; else hi=m; }
-      if(lo<=endIdx){
-        const n=endIdx-lo+1;
-        const cs=Math.min(cW2/(n+PADDING_BARS), 8*5);   // 一根最寬 40px
-        CS=cs; CW2=Math.max(1, cs*0.72); CG2=cs-CW2; mxC=n; startIdx=lo;
-        zoomLevel[tfKey]=Math.max(0.15, cs/8);   // 之後拖曳／縮放從這個比例接著
-      }
+    const N=fit5kN(START_SESS_KEY[startMode]||'asia');
+    if(N>0){
+      const cs=cW2/(N+PADDING_BARS);
+      CS=cs; CW2=Math.max(1, cs*0.72); CG2=cs-CW2; mxC=N; startIdx=Math.max(0,endIdx-N+1);
+      zoomLevel[tfKey]=Math.max(0.15, cs/8);   // 之後拖曳／縮放從這個比例接著
     }
   }
   const view=vis.slice(startIdx,endIdx+1);
@@ -5097,7 +5121,8 @@ DayChart.prototype.render=function(tf){
   const rows=this.o.rows?this.o.rows():[];      // 版本對比：底部每個版本一條持倉時間帶
   const stripH=rows.length?(rows.length*9+6):0;
   const Pd={t:30,r:XH_AXIS_W,b:24+stripH,l:4};
-  const cw=(W-Pd.l-Pd.r)/segment.length;
+  const _slots=(v.slots && v.sN===v.n && v.sE===v.end) ? Math.max(v.slots, segment.length) : segment.length;   // 分類 5K：固定格數，從左邊排起
+  const cw=(W-Pd.l-Pd.r)/_slots;
   const allP=segment.flatMap(b=>[b.h,b.l]);
   umk.forEach(m=>{ if(tf!=='60k' && m.tf==='60k') return; const p=dayFindPos(bars,m.idx,tf); if(p>=startPos && p<=v.end) allP.push(m.price); });
   let lo=Math.min(...allP), hi=Math.max(...allP);
@@ -14095,14 +14120,9 @@ function dfsStep(n){
   const k1=dfsFull('1k'); if(!k1.length) return;
   const p=barPosAtIdx(k1, dfsCur), q=Math.max(0, Math.min(k1.length-1, p+n));
   if(q===p){ if(n>0) dfsFlash('這天播完了，按「下一天」'); return; }
-  // 5K 左邊如果剛好是「昨天 01:00」那根，就固定住左邊（往右長）；其他照舊保留縮放往右捲
-  const keepL={};
-  Object.keys(dclsChart.view).forEach(tf=>{ const v=dclsChart.view[tf]; if(!v||tfDisp(tf)!=='5K') return;
-    const b=dclsBars(tf), anc=anchorIdxFrom(b, dclsDay); const L=v.end-v.n+1;
-    if(anc!=null && b[L] && b[L].idx>=anc && (L===0 || b[L-1].idx<anc)) keepL[tf]=anc; });
   dfsCur=k1[q].idx;
-  Object.keys(dclsChart.view).forEach(tf=>{ const v=dclsChart.view[tf]; if(!v) return; const b=dclsBars(tf); v.end=b.length-1;
-    if(keepL[tf]!=null){ const s=b.findIndex(x=>x.idx>=keepL[tf]); if(s>=0 && s<=v.end) v.n=v.end-s+1; } });
+  // 畫面跟著最新一根往右捲（保留目前的縮放＝5K 固定根數）
+  Object.keys(dclsChart.view).forEach(tf=>{ const v=dclsChart.view[tf]; if(v) v.end=dclsBars(tf).length-1; });
   dfsRenderHdr(); dclsChart.renderAll();
 }
 
@@ -14304,9 +14324,8 @@ function dclsDefView(tf, bars){
   const end=bars.length-1, disp=tfDisp(tf);
   if(disp==='1K') return {n:Math.min(275,bars.length), end};
   if(disp==='5K'){
-    // 左邊第一根＝昨天 01:00
-    const anc=anchorIdxFrom(bars, d);
-    if(anc!=null){ const s=bars.findIndex(b=>b.idx>=anc); if(s>=0 && s<=end) return {n:end-s+1, end}; }
+    // 固定裝 N 根＝「今天 01:00 → 黃框最後一根」的正常根數（跟主畫面同一套）
+    const N=fit5kN('eu'); if(N>0) return {n:Math.min(N,bars.length), end};
     try{
       const runs=sessRunsFor(d), ai=runs.findIndex(r=>r.key==='asia');
       if(ai>=0){ const s=dayFindPos(bars, runs[ai].bars[0].idx, tf); if(s>=0 && s<=end) return {n:end-s+1, end}; }
