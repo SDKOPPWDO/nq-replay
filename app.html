@@ -1775,8 +1775,8 @@ svg[onmousemove^="chartXHair"]{cursor:crosshair;}
   <div class="dcls-top">
     <button class="dcls-btn" id="dclsSideBtn" onclick="dclsToggleSide()" title="收起／打開左邊的資料夾清單">◧ 清單</button>
     <span class="dcls-title">🗂 分類</span>
-    <span class="dfs-seg"><button class="on" style="cursor:default" title="只從資料夾裡的日子隨機出（可選單一資料夾，或全部一起）">📁 資料夾回測</button></span>
-    <select id="dfsSel" class="dfs-sel" onchange="dfsSetSel(this.value)" title="要回測哪個資料夾"></select>
+    <span class="dfs-seg" id="dfsBtSeg"><button id="dfsBtOn" onclick="dfsSetBt(true)" title="回測：從美股開盤前 1 分鐘開始，一根一根往後播（看不到未來）">▶ 回測</button><button id="dfsBtOff" onclick="dfsSetBt(false)" title="不回測：直接顯示整天，包含後面的美股行情">👁 不回測</button></span>
+    <select id="dfsSel" class="dfs-sel" onchange="dfsSetSel(this.value);this.blur()" title="要回測哪個資料夾"></select>
     <span class="dfs-stat" id="dfsStat"></span>
     <span class="dcls-sp"></span>
     <div class="dcls-ma" id="dclsMa" title="均線（和主畫面共用設定）"></div>
@@ -13986,7 +13986,7 @@ function dfsLoad(){
       }
     }catch(e){}
   }
-  s.hist=s.hist||{}; s.mode='bt'; s.sel=s.sel||'__all__'; s.rand=!!s.rand;   // 分類頁只有資料夾回測；隨機模式在主畫面
+  s.hist=s.hist||{}; s.bt=(s.bt!==false); s.mode='bt'; s.sel=s.sel||'__all__'; s.rand=!!s.rand;   // 分類頁只有資料夾回測；隨機模式在主畫面
   return s;
 }
 function dfsSave(){ try{ localStorage.setItem(DFS_KEY, JSON.stringify(dfs)); }catch(e){} }
@@ -14035,8 +14035,33 @@ function dfsStartIdx(d){
   }catch(e){}
   const b=DATA[d]['1k']; return b[b.length-1].idx;
 }
+// 不回測：直接放到這天最後一根（後面的美股行情全部顯示）
+function dfsEndIdx(d){ const k=dfsFullFor(d,'1k'); return k.length ? k[k.length-1].idx : dfsStartIdx(d); }
+function dfsInitIdx(d){ return dfs.bt ? dfsStartIdx(d) : dfsEndIdx(d); }
+function dfsSetBt(on){
+  on=!!on; if(dfs.bt===on) return; dfs.bt=on; dfsSave();
+  if(dclsDay){ dfsCur=dfsInitIdx(dclsDay); dclsChart.resetAll(); }
+  dfsRenderAll(); requestAnimationFrame(()=>dclsChart.renderAll());
+}
+// ↑ ↓：照左邊清單的順序（由上往下）換日
+function dfsOrderList(){
+  const fs=dfs.sel==='__all__' ? dfs.folders : dfs.folders.filter(f=>f.id===dfs.sel);
+  const seen=new Set(), out=[];
+  fs.forEach(f=>f.days.slice().reverse().forEach(d=>{ if(!seen.has(d) && dfsDayOk(d)){ seen.add(d); out.push(d); } }));
+  return out;
+}
+function dfsOrdStep(dir){
+  const L=dfsOrderList();
+  if(!L.length){ dfsFlash(dfs.folders.length ? '這個資料夾還沒有日子' : '還沒有資料夾'); return; }
+  const i=L.indexOf(dclsDay);
+  if(i<0){ dfsOpenDay(L[dir>0?0:L.length-1]); return; }
+  const j=i+dir;
+  if(j<0){ dfsFlash('已經是資料夾裡第一天'); return; }
+  if(j>=L.length){ dfsFlash('已經是資料夾裡最後一天'); return; }
+  dfsOpenDay(L[j]);
+}
 function dfsOpenDay(d){
-  dclsDay=d; dfsCur=dfsStartIdx(d);
+  dclsDay=d; dfsCur=dfsInitIdx(d);
   dclsChart.resetAll(); dfsSave(); dfsRenderAll();
   requestAnimationFrame(()=>{ dclsChart.renderAll(); dfsScrollToCur(); });
 }
@@ -14117,6 +14142,7 @@ document.addEventListener('mousedown',e=>{ const p=document.getElementById('mfPo
 // ---------- 一根一根播 ----------
 function dfsStep(n){
   if(!dclsDay || dfsCur==null) return;
+  if(!dfs.bt){ dfsFlash('不回測模式：整天已經全部顯示（切回「▶ 回測」才能一根一根播）'); return; }
   const k1=dfsFull('1k'); if(!k1.length) return;
   const p=barPosAtIdx(k1, dfsCur), q=Math.max(0, Math.min(k1.length-1, p+n));
   if(q===p){ if(n>0) dfsFlash('這天播完了，按「下一天」'); return; }
@@ -14204,6 +14230,7 @@ function dfsRenderTop(){
   const sel=document.getElementById('dfsSel');
   sel.innerHTML=`<option value="__all__">全部資料夾（${all.size} 天）</option>`+dfs.folders.map(f=>`<option value="${f.id}">${dclsEsc(f.name)}（${f.days.length} 天）</option>`).join('');
   sel.value=dfs.sel; sel.style.display=dfs.mode==='bt'?'':'none';
+  { const a=document.getElementById('dfsBtOn'), b=document.getElementById('dfsBtOff'); if(a){ a.classList.toggle('on',!!dfs.bt); b.classList.toggle('on',!dfs.bt); } }
   const P=dfsPool(), h=dfsHist();
   document.getElementById('dfsStat').innerHTML = dfs.mode==='cls'
     ? `還沒分類 <b>${P.length}</b> 天／共 ${DAYS.length} 天`
@@ -14240,7 +14267,7 @@ function dfsRenderHdr(){
   const d=dclsDay, h=dfsHist(), k1=dfsFull('1k'), cb=k1[barPosAtIdx(k1,dfsCur)];
   const mine=dfs.folders.filter(f=>f.days.includes(d));
   el.innerHTML=`
-    <span class="dcls-date" title="← → 上一根／下一根・↑ ↓ 上一天／下一天（資料夾裡隨機）・數字鍵 1~9 加入／拿出資料夾">${d}（${weekdayZh(d)}）</span>
+    <span class="dcls-date" title="← → 上一根／下一根・↑ ↓ 照資料夾順序換上一天／下一天・＋／－ 隨機・數字鍵 1~9 加入／拿出資料夾">${d}（${weekdayZh(d)}）</span>
     <div class="dfs-add"><span>加入資料夾</span>
       ${dfs.folders.map((f,i)=>{ const on=f.days.includes(d); return `<button class="dfs-fb${on?' on':''}" style="--c:${f.color}" onclick="dfsToggleIn('${f.id}')" title="${on?'再按一次＝拿出來':'加進這個資料夾'}${i<9?`（數字鍵 ${i+1}）`:''}">${on?'✓ ':''}${dclsEsc(f.name)}</button>`; }).join('')}
       <input id="dfsNew2" placeholder="新資料夾…" maxlength="40" onkeydown="if(event.key==='Enter')dfsNewFolder(true)"><button class="dcls-btn" style="height:24px;font-size:11px" onclick="dfsNewFolder(true)" title="建立新資料夾，並把這天加進去">＋</button>
@@ -14248,24 +14275,28 @@ function dfsRenderHdr(){
 `;
   // 右邊直排：上一天／下一天 在上，上一根／下一根 在下（下一根最下面）
   const rn=document.getElementById('dclsRnav');
+  const OL=dfsOrderList(), oi=OL.indexOf(d);
   if(rn) rn.innerHTML=`
-    <span class="dfs-time">第 ${h.ptr+1} 天<br><b>${cb?cb.ts:'—'}</b></span>
+    <span class="dfs-time">${oi>=0?`第 ${oi+1} / ${OL.length} 天`:`共 ${OL.length} 天`}<br><b>${cb?cb.ts:'—'}</b>${dfs.bt?'':'<br><span style="color:#fbbf24">不回測</span>'}</span>
     <span class="dcls-sp"></span>
-    <div class="nav-grp-lbl">換日</div>
-    <button class="cbtn dim" onclick="dfsPrev()" title="上一天（↑ 或 －）">‹ 昨天</button>
-    <button class="cbtn dim" onclick="dfsNext()" title="下一天：隨機出一天（↓ 或 ＋）">› 明天</button>
-    <div class="nav-gap"></div>
+    <div class="nav-grp-lbl">換日（照順序）</div>
+    <button class="cbtn dim" onclick="dfsOrdStep(-1)" title="清單上一天（↑）">▲ 上一天</button>
+    <button class="cbtn dim" onclick="dfsOrdStep(1)" title="清單下一天（↓）">▼ 下一天</button>
+    <div class="nav-grp-lbl">隨機</div>
+    <button class="cbtn dim" onclick="dfsNext()" title="隨機出一天（＋）">🎲 隨機</button>
+    <button class="cbtn dim" onclick="dfsPrev()" title="回到上一個隨機出的日子（－）">↶ 上一個</button>
+    ${dfs.bt?`<div class="nav-gap"></div>
     <div class="nav-grp-lbl">換K棒</div>
     <button class="cbtn next" onclick="dfsStep(1)" title="下一根（→ 或 空白鍵）">▶ +1</button>
     <button class="cbtn next" onclick="dfsStep(5)" title="往後 5 根">▶▶ +5</button>
     <button class="cbtn dim" onclick="dfsStep(-1)" title="上一根（←）">◀ -1</button>
-    <button class="cbtn dim" onclick="dfsStep(-5)" title="往前 5 根">◀◀ -5</button>
-    <button class="cbtn dim" onclick="dfsReset()" title="回到這天的起始位置">↺ 重置</button>`;
+    <button class="cbtn dim" onclick="dfsStep(-5)" title="往前 5 根">◀◀ -5</button>`:''}
+    <button class="cbtn dim" onclick="dfsReset()" title="回到這天的起始位置和預設大小">↺ 重置</button>`;
 }
 // ↺ 重置：回到這天一開始的位置和預設縮放
 function dfsReset(){
   if(!dclsDay) return;
-  dfsCur=dfsStartIdx(dclsDay); dclsChart.resetAll();
+  dfsCur=dfsInitIdx(dclsDay); dclsChart.resetAll();
   dfsRenderHdr(); requestAnimationFrame(()=>{ dclsChart.renderAll(); try{ dfsScrollToCur(); }catch(e){} });
 }
 // 左邊資料夾清單：收起來讓圖變寬（記在這台電腦）
@@ -14298,8 +14329,9 @@ const dclsChart = new DayChart({
 });
 // 這天完整的K棒：「昨天＋今天（到 03:30）」再往後接到這天資料的最後一根
 const _dfsFullCache={};
-function dfsFull(tf){
-  const d=dclsDay; if(!d) return [];
+function dfsFull(tf){ return dfsFullFor(dclsDay, tf); }
+function dfsFullFor(d, tf){
+  if(!d) return [];
   const k=d+'|'+tf; if(_dfsFullCache[k]) return _dfsFullCache[k];
   const base=dayViewBarsAll(d, tf); if(!base.length) return base;
   const last=base[base.length-1], le=last.idx_end||last.idx;
@@ -14309,7 +14341,7 @@ function dfsFull(tf){
 // 畫面上的K棒：只到目前播放的那一根 1K；大格局最後一根是用 1K 即時拼出來的（看不到未來）
 let _dfsCut={};
 function dclsBars(tf){
-  const full=dfsFull(tf); if(dfsCur==null || !full.length) return full;
+  const full=dfsFull(tf); if(dfsCur==null || !full.length || !dfs.bt) return full;
   const key=dclsDay+'|'+tf+'|'+dfsCur; if(_dfsCut[tf] && _dfsCut[tf].key===key) return _dfsCut[tf].bars;
   const k1=dfsFull('1k'), p=barPosAtIdx(k1, dfsCur);
   let out;
@@ -14323,6 +14355,11 @@ function dclsDefView(tf, bars){
   const d=dclsDay; if(!d || !DATA[d] || !bars.length) return null;
   const end=bars.length-1, disp=tfDisp(tf);
   if(disp==='1K') return {n:Math.min(275,bars.length), end};
+  if(tf==='60k'){
+    // 60K 預設顯示 3 天（今天＋前 2 個交易日）
+    const i=DAYS.indexOf(d), j=Math.max(0,i-2), w=dayWindowOf(DAYS[j]);
+    if(i>=0 && w.lo!==null){ let s=bars.findIndex(b=>(b.idx_end||b.idx)>=w.lo); if(s>=0 && s<=end) return {n:end-s+1, end}; }
+  }
   if(disp==='5K'){
     // 固定裝 N 根＝「今天 01:00 → 黃框最後一根」的正常根數（跟主畫面同一套）
     const N=fit5kN('eu'); if(N>0) return {n:Math.min(N,bars.length), end};
@@ -14358,8 +14395,10 @@ window.addEventListener('keydown', e=>{
   if(!dclsOpen()) return;
   if(/INPUT|TEXTAREA|SELECT/.test((e.target.tagName||''))) return;
   if(e.key==='Escape'){ if(document.getElementById('dclsPop').classList.contains('show')) dclsPopClose(); else closeDayCls(); e.preventDefault(); return; }
-  if(isNextDayKey(e) || e.key==='ArrowDown' || e.key==='PageDown'){ dfsNext(); e.preventDefault(); return; }
-  if(isPrevDayKey(e) || e.key==='ArrowUp' || e.key==='PageUp'){ dfsPrev(); e.preventDefault(); return; }
+  if(e.key==='ArrowDown'){ dfsOrdStep(1); e.preventDefault(); return; }
+  if(e.key==='ArrowUp'){ dfsOrdStep(-1); e.preventDefault(); return; }
+  if(isNextDayKey(e) || e.key==='PageDown'){ dfsNext(); e.preventDefault(); return; }
+  if(isPrevDayKey(e) || e.key==='PageUp'){ dfsPrev(); e.preventDefault(); return; }
   if(e.key==='ArrowRight' || e.key===' '){ dfsStep(1); e.preventDefault(); return; }
   if(e.key==='ArrowLeft'){ dfsStep(-1); e.preventDefault(); return; }
   if(!e.ctrlKey && !e.metaKey && !e.altKey && /^[1-9]$/.test(e.key)){
