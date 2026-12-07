@@ -14354,6 +14354,11 @@ function dclsBars(tf){
 function dclsDefView(tf, bars){
   const d=dclsDay; if(!d || !DATA[d] || !bars.length) return null;
   const end=bars.length-1, disp=tfDisp(tf);
+  // 不回測：1K 預設 20:00 → 隔天 01:20；5K 預設 今天 03:00 → 明天 03:00
+  if(!dfs.bt && (disp==='1K' || disp==='5K')){
+    const r = disp==='1K' ? dfsTimeRange(bars, tf, '20:00', '01:20') : dfsTimeRange(bars, tf, '03:00', '03:00');
+    if(r) return r;
+  }
   if(disp==='1K') return {n:Math.min(275,bars.length), end};
   if(tf==='60k'){
     // 60K 預設顯示 3 天（今天＋前 2 個交易日）
@@ -14369,6 +14374,20 @@ function dclsDefView(tf, bars){
     }catch(e){}
   }
   return null;
+}
+// 以「美股開盤前 1 分鐘」那根為基準：往前找到 fromTs（同一天，不跨午夜），往後跨過午夜到 toTs
+function dfsTimeRange(bars, tf, fromTs, toTs){
+  const p0=dayFindPos(bars, dfsStartIdx(dclsDay), tf); if(p0<0) return null;
+  let s=p0;
+  while(s>0 && bars[s-1].ts>=fromTs && bars[s-1].ts<=bars[s].ts) s--;
+  let e=p0, crossed=false;
+  while(e+1<bars.length){
+    const nx=bars[e+1];
+    if(nx.ts<bars[e].ts) crossed=true;
+    if(crossed && nx.ts>toTs) break;
+    e++;
+  }
+  return e>s ? {n:e-s+1, end:e} : null;
 }
 // 左右／上下（分類頁自己記，預設左右，不影響主畫面）
 let dclsLR=(()=>{ try{ return localStorage.getItem('dcls_lr')!=='tb'; }catch(e){ return true; } })();
