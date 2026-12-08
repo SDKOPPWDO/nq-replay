@@ -8130,7 +8130,8 @@ function toggleStoryPanel(){
   requestAnimationFrame(()=>renderAll());
 }
 (function initStoryPanelState(){
-  if(localStorage.getItem('nqStoryPanelOpen')==='0'){
+  // 右側「🗂 行情分類」舊面板已停用（功能搬到 📊 結算 → 🌐 總體行情回顧），NQ／台指一律不顯示
+  {
     document.getElementById('storyCol').classList.add('hidden');
     const _b=document.getElementById('btnToggleStory'); if(_b) _b.style.opacity='0.5';
   }
