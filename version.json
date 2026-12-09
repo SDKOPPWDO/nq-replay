@@ -1,10 +1,10 @@
 {
-  "version": "b894856fbb98",
-  "updated_at": "2026-12-08T10:25:48.244973",
+  "version": "a3df174ceda1",
+  "updated_at": "2026-12-09T13:45:35.485178",
   "date_range": [
     "2025-05-20",
-    "2026-12-08"
+    "2026-12-09"
   ],
-  "trading_days": 404,
-  "ndx_days": 28
+  "trading_days": 405,
+  "ndx_days": 29
 }
