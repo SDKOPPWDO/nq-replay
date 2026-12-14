@@ -3556,9 +3556,12 @@ const HOST=window.opener;
 function API(){try{return HOST&&!HOST.closed&&HOST.hypApi||null}catch(e){return null}}
 db.links=Array.isArray(db.links)?db.links:[];db.hints=Array.isArray(db.hints)?db.hints:[];
 {const _n=norm;norm=function(d){d=_n(d);
-  d.links=(Array.isArray(d.links)?d.links:[]).filter(x=>x&&typeof x.d==='string'&&x.pid).map(x=>Object.assign({id:uid(),bid:'',m:'nq',note:''},x));
+  d.links=dedupLinks((Array.isArray(d.links)?d.links:[]).filter(x=>x&&typeof x.d==='string'&&x.pid).map(x=>Object.assign({id:uid(),m:'nq',note:''},x,{bid:''})));
   d.hints=(Array.isArray(d.hints)?d.hints:[]).filter(x=>x&&typeof x.d==='string'&&x.a!=null&&x.b!=null).map(x=>Object.assign({id:uid(),m:'nq'},x));
   return d}}
+/* 同一個策略（頁面）裡，同一天只留一筆 */
+function dedupLinks(L){const seen=new Set();return L.filter(l=>{const k=l.pid+'|'+l.d+'|'+(l.m||'nq');if(seen.has(k))return false;seen.add(k);return true})}
+db.links=dedupLinks(db.links.map(l=>Object.assign(l,{bid:''})));
 window.hypVer=0;window.hypFocus=null;window.hypExport=()=>db;window.hypReady=true;
 {const _s=saveSoon;saveSoon=function(){_s();window.hypVer++}}
 const HB={mode:localStorage.getItem('hyp_mode')||'one',sel:null,filter:'all',tgt:'__auto',place:false,tfs:null,lr:null,mounts:[],key:'',cur:null,apiRef:null};
@@ -3573,7 +3576,8 @@ function pageLinks(){const p=cur(),m=mkt();return db.links.filter(l=>l.pid===p.i
 function tgtLabel(p,bid){if(!bid)return '整個假設';const b=p.blocks.find(x=>x.id===bid);if(!b)return '（已刪除的情境）';return (b.type==='branch'?'⑃ ':'')+(plain(b.html).trim()||(b.type==='branch'?'未命名分支':'未命名情境'))}
 function focusTarget(){const bs=cur().blocks;let i=bs.findIndex(b=>b.id===window.hypFocus);
   while(i>=0){const b=bs[i];if(b.type==='scn'||b.type==='branch')return b.id;const ind=b.indent||0;if(!ind)break;let k=i-1;while(k>=0&&(bs[k].indent||0)>=ind)k--;i=k}return ''}
-function target(){if(HB.tgt==='__auto')return focusTarget();return cur().blocks.some(b=>b.id===HB.tgt)?HB.tgt:''}
+function target(){return ''}
+const hasDay=(p,d)=>!!d&&db.links.some(l=>l.pid===p.id&&l.d===d&&(l.m||'nq')===mkt());
 function dayHints(d){const m=mkt();return db.hints.filter(h=>h.d===d&&(h.m||'nq')===m)}
 
 /* ---------- 版面：上下分割 ---------- */
@@ -3592,7 +3596,7 @@ function hbHead(){
   if(box.contains(document.activeElement)&&document.activeElement.tagName==='SELECT')return;
   if(!a){box.innerHTML='<b class="ttl">📈 套用的走勢</b><span class="hb-cur">要從回測畫面的「📔 假設日誌」打開這個視窗，下面才畫得出 K 線。</span>';return}
   const p=cur(),tfs=HB.tfs||a.tfs(),lr=HB.lr??a.lr(),d=HB.cur;
-  const opts=[['__auto',`跟著游標（${tgtLabel(p,focusTarget())}）`],['','整個假設（這一頁）'],...p.blocks.filter(b=>b.type==='scn'||b.type==='branch').map(b=>[b.id,(b.type==='branch'?'　':'')+tgtLabel(p,b.id)])];
+  const inIt=hasDay(p,d);
   box.innerHTML=`<b class="ttl">📈 套用的走勢</b><span class="hb-pg">${esc(p.icon||'📄')} ${esc(p.title||'未命名')}</span>
     <span class="hb-seg"><button data-hm="one" class="${HB.mode==='one'?'on':''}">單日</button><button data-hm="list" class="${HB.mode==='list'?'on':''}">全部列出</button></span>
     <span class="hb-seg">${a.allTfs().map(tf=>`<button data-htf="${tf}" class="${tfs.includes(tf)?'on':''}">${esc(a.tfDisp(tf))}</button>`).join('')}</span>
@@ -3600,20 +3604,16 @@ function hbHead(){
     <button class="hb-btn${HB.place?' on':''}" data-hplace title="先在上面點一下要說明的那一行，再到下面點 K 棒">📍 標K棒${HB.place?'：開':''}</button>
     <span class="hb-sp"></span>
     <span class="hb-cur">回測畫面正在看 <b>${d?esc(d)+'（'+esc(wk(d))+'）':'—'}</b></span>
-    <select id="hbTgt" title="這天要套用到哪裡">${opts.map(([v,l])=>`<option value="${esc(v)}"${HB.tgt===v?' selected':''}>${esc(l)}</option>`).join('')}</select>
-    <button class="hb-btn pri" data-happly ${d?'':'disabled'}>＋ 套用這天</button>
+    ${inIt?`<button class="hb-btn" data-hshow="${esc(d)}" title="同一個策略裡，同一天只能加一次；點一下看這天">✓ 這天已在這個策略</button>`:`<button class="hb-btn pri" data-happly ${d?'':'disabled'} title="把回測畫面正在看的這天加到「${esc(p.title||'未命名')}」">＋ 套用這天到「${esc((p.title||'未命名').slice(0,14))}」</button>`}
     ${HB.place?'<div class="hb-tip">📍 標K棒：上面游標所在的那一行 → 點下面的 K 棒就標上去（再點一次＝取消，Shift＋點＝延伸成一段）。回測畫面的 🗂 分類 會讓這些 K 棒閃爍。</div>':''}`;
 }
 /* ---------- 下半部：日子清單＋K 線 ---------- */
 function hbBody(force){
   const a=API(),days=$('hbDays'),view=$('hbView');if(!days)return;
   if(!a){hbUnmount();days.innerHTML='';view.innerHTML='';HB.key='';return}
-  const p=cur(),all=pageLinks();
-  const subs=[...new Set(all.map(l=>l.bid).filter(Boolean))];
-  if(HB.filter!=='all'&&!subs.includes(HB.filter)&&HB.filter!=='')HB.filter='all';
-  const L=all.filter(l=>HB.filter==='all'||l.bid===HB.filter);
-  days.innerHTML=(all.length?`<span class="lb">分類</span><button class="hb-f${HB.filter==='all'?' on':''}" data-hf="all">全部 ${all.length}</button>${all.some(l=>!l.bid)?`<button class="hb-f${HB.filter===''?' on':''}" data-hf="">整個假設 ${all.filter(l=>!l.bid).length}</button>`:''}${subs.map(s=>`<button class="hb-f${HB.filter===s?' on':''}" data-hf="${s}">${esc(tgtLabel(p,s))} ${all.filter(l=>l.bid===s).length}</button>`).join('')}<span class="sep"></span>`:'')+
-    L.map(l=>{const n=dayHints(l.d).length;return `<button class="hb-d${HB.mode==='one'&&l.id===HB.sel?' on':''}" data-hd2="${l.id}" title="${esc(l.note||'')}">${esc(l.d.slice(2))}<small>${esc(wk(l.d))}${l.bid?'・'+esc(tgtLabel(p,l.bid).slice(0,10)):''}</small>${n?`<i>📍${n}</i>`:''}</button>`}).join('');
+  const p=cur(),L=pageLinks();HB.filter='all';
+  days.innerHTML=(L.length?`<span class="lb">${esc(p.title||'未命名')}・${L.length} 天</span>`:'')+
+    L.map(l=>{const n=dayHints(l.d).length;return `<button class="hb-d${HB.mode==='one'&&l.id===HB.sel?' on':''}" data-hd2="${l.id}" title="${esc(l.note||'')}">${esc(l.d.slice(2))}<small>${esc(wk(l.d))}</small>${n?`<i>📍${n}</i>`:''}</button>`}).join('');
   if(!L.length){hbUnmount();HB.key='';view.innerHTML=`<div class="hb-empty">這個假設還沒有套用任何一天。<br>在回測畫面的 <b>🗂 分類</b> 一天一天看，看到符合的走勢，就按上面的 <b>＋ 套用這天</b>（或在分類畫面按「📔 ＋ 套用到假設」）。<br>之後打開這個假設，所有套用過的日子都會排在這裡。</div>`;return}
   if(HB.mode==='one'&&!L.some(l=>l.id===HB.sel))HB.sel=L[L.length-1].id;
   const show=HB.mode==='one'?L.filter(l=>l.id===HB.sel):L;
@@ -3637,7 +3637,7 @@ function hbCards(){
     if(ch.contains(document.activeElement))return;
     const hs=dayHints(l.d).sort((x,y)=>x.a-y.a);
     ch.innerHTML=`${HB.mode==='one'?`<button class="hb-btn" data-hstep="-1" ${k<=0?'disabled':''}>‹</button><span class="pos">${k+1} / ${L.length}</span><button class="hb-btn" data-hstep="1" ${k>=L.length-1?'disabled':''}>›</button>`:''}
-      <span class="dt">${esc(l.d)}（${esc(wk(l.d))}）</span><span class="tg2">${esc(tgtLabel(p,l.bid))}</span>
+      <span class="dt">${esc(l.d)}（${esc(wk(l.d))}）</span>
       <input data-hnote="${l.id}" value="${esc(l.note||'')}" placeholder="這天為什麼符合這個假設？（備註）">
       <button class="hb-btn" data-hopen="${l.d}" title="在回測畫面的 🗂 分類 打開這天">↗ 在分類打開</button>
       <button class="hb-btn" data-hdel="${l.id}" title="從這個假設拿掉這天">✕ 移除</button>
@@ -3654,12 +3654,12 @@ function addLink(d){
   const a=API();if(!a||!d)return '沒有可以套用的日子';
   if(!a.dayOk(d))return `${d} 沒有 K 棒資料`;
   const p=cur(),bid=target(),m=mkt();
-  const ex=db.links.find(l=>l.pid===p.id&&(l.bid||'')===bid&&l.d===d&&(l.m||'nq')===m);
-  if(ex){HB.sel=ex.id;hbBody();return `${d} 已經在「${tgtLabel(p,bid)}」裡了`}
+  const ex=db.links.find(l=>l.pid===p.id&&l.d===d&&(l.m||'nq')===m);
+  if(ex){HB.sel=ex.id;HB.mode='one';hbBody();return `${d} 已經在「${p.title||'未命名'}」裡了（同一個策略，同一天只能加一次）`}
   const l={id:uid(),pid:p.id,bid,d,m,note:'',at:now()};db.links.push(l);HB.sel=l.id;
   if(HB.filter!=='all'&&HB.filter!==bid)HB.filter='all';
   touch();hbRender();try{a.notify()}catch(e){}
-  return `已把 ${d} 套用到「${(p.title||'未命名')}${bid?' › '+tgtLabel(p,bid):''}」`;
+  return `已把 ${d} 套用到「${p.title||'未命名'}」`;
 }
 window.hbApplyFromHost=d=>{const r=addLink(d);toast(r);return r};
 window.hbGoto=(pid,d)=>{if(db.pages.some(p=>p.id===pid)){db.currentId=pid;saveSoon();closeSlash?.();render()}
@@ -3690,6 +3690,7 @@ $('hypBot').addEventListener('click',e=>{
   if(d.hplace!==undefined){HB.place=!HB.place;hbHead();document.querySelectorAll('#hbView .hb-chart').forEach(c=>c.classList.toggle('placing',HB.place));
     if(HB.place&&!window.hypFocus)toast('先在上面點一下要說明的那一行，再到下面點 K 棒');return}
   if(d.happly!==undefined){toast(addLink(HB.cur));return}
+  if(d.hshow){const l=pageLinks().find(x=>x.d===d.hshow);if(l){HB.sel=l.id;HB.mode='one';hbRender()}return}
   if(d.hf!==undefined){HB.filter=d.hf;hbBody();return}
   if(d.hd2){HB.sel=d.hd2;HB.mode='one';hbRender();return}
   if(d.hstep){const L=pageLinks().filter(l=>HB.filter==='all'||l.bid===HB.filter),k=L.findIndex(l=>l.id===HB.sel)+ +d.hstep;if(L[k]){HB.sel=L[k].id;hbBody()}return}
@@ -3697,7 +3698,6 @@ $('hypBot').addEventListener('click',e=>{
   if(d.hdel){const i=db.links.findIndex(l=>l.id===d.hdel);if(i<0)return;const l=db.links.splice(i,1)[0];touch();hbRender();try{a&&a.notify()}catch(e){}
     toast(`已從這個假設拿掉 ${l.d}`,()=>{db.links.push(l);touch();hbRender();try{API()?.notify()}catch(e){}});return}
 });
-$('hypBot').addEventListener('change',e=>{if(e.target.id==='hbTgt'){HB.tgt=e.target.value;e.target.blur();hbHead()}});
 $('hypBot').addEventListener('input',e=>{const id=e.target.dataset.hnote;if(id){const l=db.links.find(x=>x.id===id);if(l){l.note=e.target.value;saveSoon()}}});
 /* 游標換行：記住目前這一行（K 棒提示會跟著閃），有標過 K 棒就自動跳到那天 */
 document.addEventListener('focusin',e=>{const b=e.target.closest&&e.target.closest('#blocks .blk[data-id]');if(!b)return;
@@ -16193,9 +16193,10 @@ function hypHintsFor(d){
 function hypLinksFor(d){
   const db=hypDb(); if(!db || !Array.isArray(db.links) || !Array.isArray(db.pages)) return [];
   const pm=new Map(db.pages.map(p=>[p.id,p]));
-  return db.links.filter(l=>l.d===d && (l.m||'nq')===MKT.id).map(l=>{
-    const p=pm.get(l.pid), b=p&&l.bid?(p.blocks||[]).find(x=>x.id===l.bid):null;
-    return {pid:l.pid, d:l.d, label:(p?((p.icon?p.icon+' ':'')+(p.title||'未命名')):'（已刪除的假設）')+(b?' › '+hypPlain(b.html).slice(0,18):'')};
+  const seen=new Set();
+  return db.links.filter(l=>l.d===d && (l.m||'nq')===MKT.id && !seen.has(l.pid) && seen.add(l.pid)).map(l=>{
+    const p=pm.get(l.pid);
+    return {pid:l.pid, d:l.d, label:(p?((p.icon?p.icon+' ':'')+(p.title||'未命名')):'（已刪除的假設）')};
   });
 }
 
@@ -16222,7 +16223,7 @@ function openHypJournal(cb){
 function hypApplyCur(){
   const d=dclsOpen()?dclsDay:currentDay; if(!d) return;
   const c=hypChild();
-  if(!c){ openHypJournal(); dfsFlash('在假設日誌選好假設（頁面／情境）後，再按一次「＋ 套用到假設」'); return; }
+  if(!c){ openHypJournal(); dfsFlash('在假設日誌左邊點選策略後，再按一次「＋ 套用到假設」'); return; }
   const r=c.hbApplyFromHost(d); dfsFlash(r); if(dclsOpen()) dfsRenderHdr();
 }
 function hypGoto(pid,d){ openHypJournal(c=>c.hbGoto(pid,d)); }
@@ -16235,7 +16236,7 @@ setTimeout(hypHintBtn,0);
 // 分類標頭：這天套用在哪些假設
 function hypHdrHtml(d){
   const L=hypLinksFor(d), n=hypHintsFor(d).length;
-  return `<div class="hyp-add"><span>📔 假設</span>${L.map(l=>`<button class="hyp-chip" onclick="hypGoto('${dclsEsc(l.pid)}','${dclsEsc(l.d)}')" title="在假設日誌打開">${dclsEsc(l.label)}</button>`).join('')||'<em>還沒套用</em>'}${n?`<em class="hyp-n">📍 ${n} 個 K 棒提示</em>`:''}<button class="dcls-btn hyp-apply" onclick="hypApplyCur()" title="把這天加到假設日誌目前選的假設（頁面或情境）">＋ 套用到假設</button></div>`;
+  return `<div class="hyp-add"><span>📔 假設</span>${L.map(l=>`<button class="hyp-chip" onclick="hypGoto('${dclsEsc(l.pid)}','${dclsEsc(l.d)}')" title="在假設日誌打開">${dclsEsc(l.label)}</button>`).join('')||'<em>還沒套用</em>'}${n?`<em class="hyp-n">📍 ${n} 個 K 棒提示</em>`:''}<button class="dcls-btn hyp-apply" onclick="hypApplyCur()" title="把這天加到假設日誌目前打開的策略（同一個策略同一天只能加一次）">＋ 套用到假設</button></div>`;
 }
 window.addEventListener('storage', e=>{
   if(e.key!==HYP_KEY) return;
@@ -16304,18 +16305,6 @@ function hypPaint(ch, d, t, kind){
       if(act){ ctx.shadowColor=col; ctx.shadowBlur=6+14*s; } else ctx.setLineDash([4,3]);
       hypRR(ctx,x1,y1,x2-x1,y2-y1,4); ctx.stroke();
       ctx.restore();
-      if(act) labels.push({x:x1, y:y1, col, txt:(HYP_CHIP[h.type]?HYP_CHIP[h.type]+' ':'')+(h.text.length>22?h.text.slice(0,22)+'…':h.text)});
-    });
-    // 文字：畫在框的上面（彼此不要疊在一起）
-    ctx.font='bold 11px sans-serif'; ctx.textAlign='left'; ctx.textBaseline='alphabetic';
-    const used=[];
-    labels.forEach(lb=>{
-      const w=ctx.measureText(lb.txt).width+10; let x=Math.max(L.P.l, Math.min(L.W-L.P.r-w, lb.x)), y=Math.max(L.P.t+16, lb.y-4);
-      while(used.some(u=>Math.abs(u.y-y)<15 && x<u.x+u.w && x+w>u.x)) y+=16;
-      used.push({x,y,w});
-      ctx.fillStyle='rgba(0,0,0,0.78)'; hypRR(ctx,x,y-12,w,16,4); ctx.fill();
-      ctx.strokeStyle=lb.col; ctx.lineWidth=1; hypRR(ctx,x,y-12,w,16,4); ctx.stroke();
-      ctx.fillStyle=lb.col; ctx.fillText(lb.txt, x+5, y);
     });
     ov._painted=true;
   });
