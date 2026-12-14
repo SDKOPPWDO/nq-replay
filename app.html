@@ -1615,6 +1615,9 @@ svg[onmousemove^="chartXHair"]{cursor:crosshair;}
 .hyp-add em.hyp-n{color:#fdba74;}
 .hyp-chip{height:24px;padding:0 9px;border-radius:12px;border:1px solid #c084fc;background:rgba(192,132,252,.15);color:#f3e8ff;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .hyp-add .hyp-apply{height:24px;font-size:11px;border-color:#a855f7;background:#6b21a8;color:#fff;}
+.dfs-synced{font-size:11px;color:#c4b5fd;padding:4px 6px 2px;}
+.dfs-dots{margin-left:auto;display:flex;gap:3px;}
+.dfs-dots i{width:7px;height:7px;border-radius:50%;display:block;}
 </style>
 </head>
 <body>
@@ -1799,10 +1802,7 @@ svg[onmousemove^="chartXHair"]{cursor:crosshair;}
   </div>
   <div class="dcls-body">
     <aside class="dcls-side">
-      <div class="dcls-side-tools">
-        <input id="dfsNew" placeholder="新資料夾名稱" maxlength="40" onkeydown="if(event.key==='Enter')dfsNewFolder()">
-        <button class="dcls-btn" onclick="dfsNewFolder()" title="新增資料夾">＋ 新增</button>
-      </div>
+      <div class="dcls-side-tools dfs-synced">📔 資料夾＝假設日誌的策略（自動同步）</div>
       <div class="dcls-cats" id="dclsCats"></div>
       <div class="dfs-foot">
         <button class="dcls-btn" onclick="dfsExport()" title="把資料夾存成檔案（換電腦或清除瀏覽器資料前先備份）">⬇ 匯出備份</button>
@@ -1822,7 +1822,7 @@ svg[onmousemove^="chartXHair"]{cursor:crosshair;}
 <div class="mf-pop" id="mfPop">
   <div class="mf-t">把這天加進資料夾（再點一次＝拿出來）</div>
   <div class="mf-list" id="mfList"></div>
-  <div class="mf-new"><input id="mfNew" placeholder="新資料夾名稱" maxlength="40" onkeydown="if(event.key==='Enter')mfNewFolder()"><button onclick="mfNewFolder()">＋ 建立並加入</button></div>
+  <div class="mf-new" style="font-size:11px;color:var(--t3);padding:6px 4px">新策略請到「📔 假設日誌」新增頁面，再套用這天<input id="mfNew" type="hidden"></div>
 </div>
 <div class="tresult-overlay" id="tresultOverlay">
   <div class="tresult-card">
@@ -2325,8 +2325,11 @@ body.hsplit,body.hsplit *{cursor:row-resize!important;user-select:none!important
 .hb-cur b{color:#60a5fa;font-family:var(--f-mono)}
 .hb-head select{background:#1f1f23;border:1px solid #38383f;border-radius:6px;color:#e6e6e3;padding:3px 6px;font-size:12px;max-width:260px}
 .hb-tip{width:100%;font-size:11.5px;color:#fdba74;padding-left:2px}
-.hb-days{display:flex;flex-wrap:wrap;gap:5px;align-items:center;padding:6px 10px;border-bottom:1px solid #2a2a30;flex:none;max-height:92px;overflow:auto}
-.hb-days .lb{font-size:11px;color:#707080;margin-right:2px}
+.hb-days{display:flex;gap:8px;align-items:center;padding:6px 10px;border-bottom:1px solid #2a2a30;flex:none;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+.hb-days .lb{position:sticky;left:-10px;z-index:1;flex:none;align-self:stretch;display:flex;flex-direction:column;justify-content:center;font-size:11px;line-height:1.35;color:#9b9b97;background:#0d0d0f;padding:0 8px 0 0;margin-left:-10px;padding-left:10px;max-width:130px;overflow:hidden;text-overflow:ellipsis}
+.hb-rows{display:flex;flex-direction:column;gap:5px;flex:none}
+.hb-row{display:flex;gap:5px;flex-wrap:nowrap}
+.hb-row .hb-d{flex:none}
 .hb-days .sep{width:1px;height:18px;background:#38383f;margin:0 4px}
 .hb-f{border:1px solid #38383f;background:none;color:#b0b0c0;border-radius:12px;padding:1px 10px;font-size:12px;cursor:pointer}
 .hb-f.on{background:#3d2834;border-color:#ec8cbd;color:#f3a6cc}
@@ -3612,8 +3615,9 @@ function hbBody(force){
   const a=API(),days=$('hbDays'),view=$('hbView');if(!days)return;
   if(!a){hbUnmount();days.innerHTML='';view.innerHTML='';HB.key='';return}
   const p=cur(),L=pageLinks();HB.filter='all';
-  days.innerHTML=(L.length?`<span class="lb">${esc(p.title||'未命名')}・${L.length} 天</span>`:'')+
-    L.map(l=>{const n=dayHints(l.d).length;return `<button class="hb-d${HB.mode==='one'&&l.id===HB.sel?' on':''}" data-hd2="${l.id}" title="${esc(l.note||'')}">${esc(l.d.slice(2))}<small>${esc(wk(l.d))}</small>${n?`<i>📍${n}</i>`:''}</button>`}).join('');
+  const chip=l=>{const n=dayHints(l.d).length;return `<button class="hb-d${HB.mode==='one'&&l.id===HB.sel?' on':''}" data-hd2="${l.id}" title="${esc(l.note||'')}">${esc(l.d.slice(2))}<small>${esc(wk(l.d))}</small>${n?`<i>📍${n}</i>`:''}</button>`};
+  days.innerHTML=L.length?`<span class="lb">${esc(p.title||'未命名')}<br>${L.length} 天</span><div class="hb-rows"><div class="hb-row">${L.map(chip).join('')}</div></div>`:'';
+  hbDaysFit(L,chip);
   if(!L.length){hbUnmount();HB.key='';view.innerHTML=`<div class="hb-empty">這個假設還沒有套用任何一天。<br>在回測畫面的 <b>🗂 分類</b> 一天一天看，看到符合的走勢，就按上面的 <b>＋ 套用這天</b>（或在分類畫面按「📔 ＋ 套用到假設」）。<br>之後打開這個假設，所有套用過的日子都會排在這裡。</div>`;return}
   if(HB.mode==='one'&&!L.some(l=>l.id===HB.sel))HB.sel=L[L.length-1].id;
   const show=HB.mode==='one'?L.filter(l=>l.id===HB.sel):L;
@@ -3628,6 +3632,17 @@ function hbBody(force){
   requestAnimationFrame(()=>{show.forEach(l=>{const el=view.querySelector(`[data-card="${l.id}"] .hb-chart`);if(!el)return;
     try{HB.mounts.push(a.mount(document,el,l.d,{tfs,placing:()=>HB.place,onPlace:(tf,bar,price,e)=>hbPlace(l,tf,bar,e)}))}catch(err){console.warn(err);el.innerHTML='<div class="hb-empty">畫不出這天的 K 線：'+esc(err.message)+'</div>'}})});
 }
+/* 日子最多兩排，放不下就左右捲（滑鼠滾輪也可以） */
+function hbDaysFit(L,chip){
+  const days=$('hbDays'),rows=days.querySelector('.hb-rows');if(!rows)return;
+  const r1=rows.firstChild;
+  if(r1.scrollWidth>days.clientWidth-(days.querySelector('.lb')?.offsetWidth||0)-24&&L.length>1){
+    const h=Math.ceil(L.length/2);rows.innerHTML=`<div class="hb-row">${L.slice(0,h).map(chip).join('')}</div><div class="hb-row">${L.slice(h).map(chip).join('')}</div>`}
+  const on=rows.querySelector('.hb-d.on');
+  if(on){const lb=days.querySelector('.lb')?.offsetWidth||0,x=on.offsetLeft-days.offsetLeft;
+    if(x-lb<days.scrollLeft)days.scrollLeft=Math.max(0,x-lb-8);else if(x+on.offsetWidth>days.scrollLeft+days.clientWidth)days.scrollLeft=x+on.offsetWidth-days.clientWidth+8}
+}
+$('hbDays').addEventListener('wheel',e=>{const el=$('hbDays');if(el.scrollWidth<=el.clientWidth)return;if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();el.scrollLeft+=e.deltaY}},{passive:false});
 function hbUnmount(){HB.mounts.forEach(m=>{try{m.destroy()}catch(e){}});HB.mounts=[]}
 /* 卡片標頭（不用重畫 K 線） */
 function hbCards(){
@@ -3665,6 +3680,10 @@ window.hbApplyFromHost=d=>{const r=addLink(d);toast(r);return r};
 window.hbGoto=(pid,d)=>{if(db.pages.some(p=>p.id===pid)){db.currentId=pid;saveSoon();closeSlash?.();render()}
   const l=pageLinks().find(x=>x.d===d);if(l){HB.filter='all';HB.sel=l.id;HB.mode='one'}hbRender(true);try{window.focus()}catch(e){}};
 window.hbRefresh=()=>hbRender(true);
+/* 回測畫面的 🗂 分類 拿出／加入某天（資料夾＝策略頁） */
+window.hbToggleLink=(pid,d)=>{const m=mkt(),i=db.links.findIndex(l=>l.pid===pid&&l.d===d&&(l.m||'nq')===m);let on;
+  if(i>=0){db.links.splice(i,1);on=false}else{db.links.push({id:uid(),pid,bid:'',d,m,note:'',at:now()});on=true}
+  saveSoon();saveNow();hbRender();return on};
 function hbPlace(l,tf,bar,e){
   if(!bar)return;const bid=window.hypFocus,f=bid&&findBlock(bid);
   if(!f||f.b.type==='divider'||f.b.type==='fork'){toast('先在上面點一下要說明的那一行（步驟、重點、注意…），再點 K 棒');return}
@@ -15862,7 +15881,7 @@ function toggleMainFpop(btn){
   renderMainFpop(); p.classList.add('show');
   const r=btn.getBoundingClientRect();
   p.style.top=(r.bottom+6)+'px'; p.style.left=Math.max(6,Math.min(window.innerWidth-290,r.left))+'px';
-  if(!dfs.folders.length) setTimeout(()=>document.getElementById('mfNew').focus(),0);
+  
 }
 function closeMainFpop(){ const p=document.getElementById('mfPop'); if(p) p.classList.remove('show'); }
 function mfNewFolder(){
@@ -15960,13 +15979,13 @@ function dfsRenderTop(){
   if(dfs.sel!=='__all__' && !dfsFolder(dfs.sel)) dfs.sel='__all__';
   const all=new Set(); dfs.folders.forEach(f=>f.days.forEach(d=>all.add(d)));
   const sel=document.getElementById('dfsSel');
-  sel.innerHTML=`<option value="__all__">全部資料夾（${all.size} 天）</option>`+dfs.folders.map(f=>`<option value="${f.id}">${dclsEsc(f.name)}（${f.days.length} 天）</option>`).join('');
+  sel.innerHTML=`<option value="__all__">全部日子（${dfsAllDays().length} 天）</option>`+dfs.folders.map(f=>`<option value="${f.id}">${dclsEsc(f.name)}（${f.days.length} 天）</option>`).join('');
   sel.value=dfs.sel; sel.style.display=dfs.mode==='bt'?'':'none';
   { const a=document.getElementById('dfsBtOn'), b=document.getElementById('dfsBtOff'); if(a){ a.classList.toggle('on',!!dfs.bt); b.classList.toggle('on',!dfs.bt); } }
   const P=dfsPool(), h=dfsHist();
   document.getElementById('dfsStat').innerHTML = dfs.mode==='cls'
     ? `還沒分類 <b>${P.length}</b> 天／共 ${DAYS.length} 天`
-    : `${dfs.sel==='__all__'?'全部資料夾':'「'+dclsEsc((dfsFolder(dfs.sel)||{}).name)+'」'} <b>${P.length}</b> 天・已看 ${new Set(h.list.filter(d=>P.includes(d))).size} 天`;
+    : `${dfs.sel==='__all__'?'全部日子':'「'+dclsEsc((dfsFolder(dfs.sel)||{}).name)+'」'} <b>${P.length}</b> 天・已看 ${new Set(h.list.filter(d=>P.includes(d))).size} 天`;
 }
 function dfsRenderSide(){
   const box=document.getElementById('dclsCats'); if(!box) return;
@@ -16000,9 +16019,8 @@ function dfsRenderHdr(){
   const mine=dfs.folders.filter(f=>f.days.includes(d));
   el.innerHTML=`
     <span class="dcls-date" title="← → 上一根／下一根・↑ ↓ 照資料夾順序換上一天／下一天・＋／－ 隨機・數字鍵 1~9 加入／拿出資料夾">${d}（${weekdayZh(d)}）</span>
-    <div class="dfs-add"><span>加入資料夾</span>
+    <div class="dfs-add"${dfs.folders.length?'':' style="display:none"'}><span>策略</span>
       ${dfs.folders.map((f,i)=>{ const on=f.days.includes(d); return `<button class="dfs-fb${on?' on':''}" style="--c:${f.color}" onclick="dfsToggleIn('${f.id}')" title="${on?'再按一次＝拿出來':'加進這個資料夾'}${i<9?`（數字鍵 ${i+1}）`:''}">${on?'✓ ':''}${dclsEsc(f.name)}</button>`; }).join('')}
-      <input id="dfsNew2" placeholder="新資料夾…" maxlength="40" onkeydown="if(event.key==='Enter')dfsNewFolder(true)"><button class="dcls-btn" style="height:24px;font-size:11px" onclick="dfsNewFolder(true)" title="建立新資料夾，並把這天加進去">＋</button>
     </div>
     ${hypHdrHtml(d)}
 `;
@@ -16236,7 +16254,7 @@ setTimeout(hypHintBtn,0);
 // 分類標頭：這天套用在哪些假設
 function hypHdrHtml(d){
   const L=hypLinksFor(d), n=hypHintsFor(d).length;
-  return `<div class="hyp-add"><span>📔 假設</span>${L.map(l=>`<button class="hyp-chip" onclick="hypGoto('${dclsEsc(l.pid)}','${dclsEsc(l.d)}')" title="在假設日誌打開">${dclsEsc(l.label)}</button>`).join('')||'<em>還沒套用</em>'}${n?`<em class="hyp-n">📍 ${n} 個 K 棒提示</em>`:''}<button class="dcls-btn hyp-apply" onclick="hypApplyCur()" title="把這天加到假設日誌目前打開的策略（同一個策略同一天只能加一次）">＋ 套用到假設</button></div>`;
+  return `<div class="hyp-add"><span>📔</span>${n?`<em class="hyp-n">📍 ${n} 個 K 棒提示</em>`:''}<button class="dcls-btn hyp-apply" onclick="hypApplyCur()" title="把這天加到假設日誌目前打開的策略（同一個策略同一天只能加一次）">＋ 套用到假設</button></div>`;
 }
 window.addEventListener('storage', e=>{
   if(e.key!==HYP_KEY) return;
@@ -16316,6 +16334,102 @@ function hypTick(){
   _hypCharts.forEach(r=>{ try{ hypPaint(r.ch, r.d, t, 'hyp'); }catch(e){} });
 }
 setInterval(hypTick, 50);
+
+// ============================================================
+// 🗂 分類的資料夾 ＝ 假設日誌的策略（自動同步）
+//   左邊：「全部日子」（含還沒分類的）＋ 每個有套用日子的策略一個資料夾
+//   在假設日誌把某天套用到「前高做空」→ 這裡就有「前高做空」資料夾，那天在裡面
+//   舊的手動資料夾不刪，存在 dfs.oldFolders（匯出備份裡看得到）
+// ============================================================
+const HYP_FCOL=['#f87171','#4ade80','#fbbf24','#60a5fa','#c084fc','#f472b6','#2dd4bf','#fb923c','#a3e635','#94a3b8'];
+let _dfsSyncSig='';
+function dfsAllDays(){ return DAYS.filter(dfsDayOk); }
+function dfsSyncFolders(){
+  if(!dfs.hypSynced){ dfs.oldFolders=dfs.folders||[]; dfs.hypSynced=true; }
+  const db=hypDb(), out=[];
+  if(db && Array.isArray(db.pages)){
+    const by=new Map();
+    (db.links||[]).forEach(l=>{ if(!l || (l.m||'nq')!==MKT.id) return; if(!by.has(l.pid)) by.set(l.pid,new Set()); by.get(l.pid).add(l.d); });
+    db.pages.forEach(p=>{
+      const s=by.get(p.id); if(!s || !s.size) return;
+      const old=(dfs.folders||[]).find(f=>f.id==='h:'+p.id);
+      out.push({id:'h:'+p.id, pid:p.id, name:p.title||'未命名', icon:p.icon||'', color:HYP_FCOL[out.length%HYP_FCOL.length], days:[...s].sort(), closed:old?!!old.closed:false});
+    });
+  }
+  dfs.folders=out;
+  if(dfs.sel!=='__all__' && !dfsFolder(dfs.sel)) dfs.sel='__all__';
+  return JSON.stringify(out.map(f=>[f.id,f.name,f.days]));
+}
+// 把某天加進／拿出某個策略（假設日誌開著就叫它改；沒開就直接改存檔）
+function hypToggleLink(pid, d){
+  const c=hypChild(); if(c && c.hbToggleLink){ try{ return c.hbToggleLink(pid, d); }catch(e){ console.warn(e); } }
+  let db=null; try{ db=JSON.parse(localStorage.getItem(HYP_KEY)||'null'); }catch(e){}
+  if(!db || !Array.isArray(db.pages)) return false;
+  db.links=Array.isArray(db.links)?db.links:[];
+  const m=MKT.id, i=db.links.findIndex(l=>l.pid===pid && l.d===d && (l.m||'nq')===m);
+  let on;
+  if(i>=0){ db.links.splice(i,1); on=false; }
+  else { db.links.push({id:Math.random().toString(36).slice(2,10), pid, bid:'', d, m, note:'', at:new Date().toISOString()}); on=true; }
+  try{ localStorage.setItem(HYP_KEY, JSON.stringify(db)); }catch(e){}
+  _hypLsVer++; _hypHC.k=null; return on;
+}
+// 假設日誌那邊改了 → 這邊重畫
+function dfsHypChanged(){
+  const s=dfsSyncFolders();
+  if(s===_dfsSyncSig) { if(dclsOpen() && dclsDay) dfsRenderHdr(); return; }
+  _dfsSyncSig=s; dfsSave();
+  if(dclsOpen()) dfsRenderAll(); dfsMainRender();
+}
+window.addEventListener('storage', e=>{ if(e.key===HYP_KEY) dfsHypChanged(); });
+setInterval(()=>{ if(hypChild()) dfsHypChanged(); }, 1000);
+
+// ---------- 以下取代原本的資料夾功能 ----------
+function dfsPool(){
+  if(dfs.mode==='cls') return DAYS.filter(d=>dfsDayOk(d) && !dfsInAny(d));
+  if(dfs.sel==='__all__') return dfsAllDays();
+  const f=dfsFolder(dfs.sel); return f ? f.days.filter(dfsDayOk) : [];
+}
+function dfsOrderList(){
+  if(dfs.sel==='__all__') return dfsAllDays().slice().reverse();
+  const f=dfsFolder(dfs.sel); return f ? f.days.filter(dfsDayOk).slice().reverse() : [];
+}
+function dfsToggleIn(fid, d){
+  d=d||dclsDay; const f=dfsFolder(fid); if(!f || !d) return;
+  const on=hypToggleLink(f.pid, d);
+  dfsFlash(on ? `已加入「${f.name}」` : `已從「${f.name}」拿出來`);
+  _dfsSyncSig=dfsSyncFolders(); dfsSave(); dfsRenderAll(); dfsMainRender();
+}
+function dfsToggleOpen(id){
+  if(id==='__all__'){ dfs.allClosed=!dfs.allClosed; dfsSave(); dfsRenderSide(); return; }
+  const f=dfsFolder(id); if(!f) return; f.closed=!f.closed; dfsSave(); dfsRenderSide();
+}
+function dfsRenderAll(){ _dfsSyncSig=dfsSyncFolders(); dfsRenderTop(); dfsRenderSide(); dfsRenderHdr(); }
+function dfsRenderSide(){
+  const box=document.getElementById('dclsCats'); if(!box) return;
+  const all=dfsAllDays(), inF=new Map();
+  dfs.folders.forEach(f=>f.days.forEach(d=>{ if(!inF.has(d)) inF.set(d,[]); inF.get(d).push(f); }));
+  const row=(d, f)=>`<div class="dcls-day${d===dclsDay?' on':''}" onclick="dfsOpenFromList('${d}')" title="打開這天">
+      <span class="dcls-day-d">${d}</span><span class="dcls-day-w">${weekdayZh(d)}</span>
+      ${f ? `<button class="dfs-x" onclick="event.stopPropagation();dfsToggleIn('${f.id}','${d}')" title="從「${dclsEsc(f.name)}」拿出來">×</button>`
+          : `<span class="dfs-dots">${(inF.get(d)||[]).map(x=>`<i style="background:${x.color}" title="${dclsEsc(x.name)}"></i>`).join('')}</span>`}</div>`;
+  const nUn=all.filter(d=>!inF.has(d)).length;
+  let html=`<div class="dcls-cat dfs-all${dfs.allClosed?' closed':''}${dfs.sel==='__all__'?' sel':''}" style="--c:#7c3aed">
+    <div class="dcls-cat-h" onclick="dfsSetSel('__all__')" title="回測全部日子">
+      <span class="dcls-cat-name">📁 全部日子</span><span class="dcls-cnt" title="還沒分類 ${nUn} 天">${all.length}</span>
+      <button class="dcls-cat-act" onclick="event.stopPropagation();dfsToggleOpen('__all__')" title="展開／收起">${dfs.allClosed?'▸':'▾'}</button>
+    </div><div class="dcls-days">${all.slice().reverse().map(d=>row(d,null)).join('')}</div></div>`;
+  html+=dfs.folders.map((f,i)=>`<div class="dcls-cat${f.closed?' closed':''}${dfs.sel===f.id?' sel':''}" style="--c:${f.color}">
+      <div class="dcls-cat-h" onclick="dfsSetSel('${f.id}')" title="回測這個策略的日子">
+        <span class="dfs-key">${i<9?i+1:''}</span>
+        <span class="dcls-cat-name" style="color:${f.color}">${f.icon?dclsEsc(f.icon)+' ':''}${dclsEsc(f.name)}</span>
+        <span class="dcls-cnt">${f.days.length}</span>
+        <button class="dcls-cat-act" onclick="event.stopPropagation();dfsToggleOpen('${f.id}')" title="展開／收起">${f.closed?'▸':'▾'}</button>
+        <button class="dcls-cat-act" onclick="event.stopPropagation();hypGoto('${f.pid}',dclsDay)" title="在假設日誌打開這個策略">📔</button>
+      </div><div class="dcls-days">${f.days.slice().reverse().map(d=>row(d,f)).join('')}</div></div>`).join('');
+  if(!dfs.folders.length) html+='<div class="dcls-empty" style="padding:14px 10px;line-height:1.7">還沒有策略資料夾。<br>打開「📔 假設日誌」，在下半部按「＋ 套用這天」，這裡就會出現跟策略同名的資料夾。</div>';
+  box.innerHTML=html;
+}
+try{ _dfsSyncSig=dfsSyncFolders(); dfsSave(); }catch(e){ console.warn(e); }
 </script>
 </body>
 </html>
