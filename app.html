@@ -16432,46 +16432,123 @@ function dfsRenderSide(){
 try{ _dfsSyncSig=dfsSyncFolders(); dfsSave(); }catch(e){ console.warn(e); }
 </script>
 <script>
-/* 自動分類：美股開盤（夏 21:30／冬 22:30）到台灣 00:00，5 分K 有沒有碰到 5/60、5/240
-   → 自動放進假設日誌的三個策略資料夾（只新增；你自己拿出來的日子不會再被塞回去）
+/* 自動分類：美股開盤（夏 21:30／冬 22:30）到台灣 00:00，5 分K 只要碰到 5/240（低點 ≤ MA240 ≤ 高點）
+   → 自動放進假設日誌的「美盤碰 5/240」策略資料夾（只新增；你自己拿出來的日子不會再被塞回去）
    新資料進來的日子也會自動分類 */
 (()=>{
-const KEY='nq-notes-v1', DONE='nqMaAuto_done_v1', DESC='自動分類：美股開盤（夏令 21:30／冬令 22:30）到台灣時間 00:00 之間，5 分K 的高低點有碰到該均線（低點 ≤ 均線 ≤ 高點）。';
-const F={both:['🟣','美盤碰 5/240＋5/60（兩條都碰）'],a240:['🔵','美盤只碰 5/240'],a60:['🟢','美盤只碰 5/60']};
+const KEY='nq-notes-v1', DONE='nqMa240_done_v1';
+const DESC='自動分類：美股開盤（夏令 21:30／冬令 22:30）到台灣時間 00:00 之間，5 分K 的高低點有碰到該均線（低點 ≤ 均線 ≤ 高點）。';
+const ICON='⚪', TITLE='美盤碰 5/240';
+const OLD=['美盤碰 5/240＋5/60（兩條都碰）','美盤只碰 5/240','美盤只碰 5/60'];
+function loadDb(){ let db=null; try{db=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){} if(!db||typeof db!=='object') db={};
+  db.pages=Array.isArray(db.pages)?db.pages:[]; db.links=Array.isArray(db.links)?db.links:[]; return db; }
+// 清掉上一版自動建的三個資料夾（只刪標題、說明都完全一樣的）
+function cleanupOld(){
+  if(localStorage.getItem('nqMaCleanup_v1')) return false;
+  const db=loadDb(), ids=new Set(db.pages.filter(p=>OLD.includes(p.title)&&p.blocks&&p.blocks[0]&&p.blocks[0].html===DESC).map(p=>p.id));
+  if(ids.size){ db.pages=db.pages.filter(p=>!ids.has(p.id)); db.links=db.links.filter(l=>!ids.has(l.pid));
+    if(!db.pages.some(p=>p.id===db.currentId)) db.currentId=db.pages[0]?db.pages[0].id:undefined;
+    localStorage.setItem(KEY, JSON.stringify(db)); }
+  localStorage.removeItem('nqMaAuto_done_v1'); localStorage.setItem('nqMaCleanup_v1','1'); return ids.size>0;
+}
 function run(){
   if(typeof DATA==='undefined'||typeof DAYS==='undefined'||!DAYS.length||typeof MKT==='undefined') return false;
   if(MKT.id!=='nq') return true;
+  let changed=cleanupOld();
   let done={}; try{done=JSON.parse(localStorage.getItem(DONE)||'{}')||{}}catch(e){}
-  const add={both:[],a240:[],a60:[]}; let changed=false;
+  const add=[]; let newDone=false;
   DAYS.forEach(d=>{
     if(done[d]) return; const v=DATA[d]; if(!v||!v['1k']||!v['1k'].length||!v['5k']) return;
     const k1=v['1k'], lo=k1[0].idx, hi=k1[k1.length-1].idx, op={'06:00':'21:30','07:00':'22:30'}[k1[0].ts]; if(!op) return;
     const bars=v['5k'].filter(b=>b.idx>=lo&&b.idx<=hi&&b.ts>=op&&b.ts<='23:55');
     if(!bars.length||bars[bars.length-1].ts!=='23:55') return;           // 休市或還沒收到 00:00：之後再判斷
-    done[d]=1; changed=true;
-    if(bars.some(b=>b.m240==null||b.m60==null)) return;                   // 均線還算不出來（資料第一天）
-    const t240=bars.some(b=>b.l<=b.m240&&b.m240<=b.h), t60=bars.some(b=>b.l<=b.m60&&b.m60<=b.h);
-    if(t240&&t60) add.both.push(d); else if(t240) add.a240.push(d); else if(t60) add.a60.push(d);
+    done[d]=1; newDone=true;
+    if(bars.some(b=>b.m240==null)) return;                               // 均線還算不出來（資料第一天）
+    if(bars.some(b=>b.l<=b.m240&&b.m240<=b.h)) add.push(d);
   });
-  if(!changed) return true;
-  let db=null; try{db=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
-  if(!db||typeof db!=='object') db={};
-  db.pages=Array.isArray(db.pages)?db.pages:[]; db.links=Array.isArray(db.links)?db.links:[];
-  const uid=()=>Math.random().toString(36).slice(2,10), now=new Date().toISOString();
-  Object.keys(F).forEach(k=>{
-    if(!add[k].length) return; const [icon,title]=F[k];
-    let p=db.pages.find(x=>x.title===title);
-    if(!p){ p={id:uid(),icon,title,blocks:[{id:uid(),type:'p',html:DESC,indent:0}],createdAt:now,updatedAt:now}; db.pages.push(p); }
-    add[k].forEach(d=>{ if(!db.links.some(l=>l.pid===p.id&&l.d===d&&(l.m||'nq')==='nq')) db.links.push({id:uid(),pid:p.id,bid:'',d,m:'nq',note:'',at:now}); });
-  });
-  if(!db.currentId&&db.pages[0]) db.currentId=db.pages[0].id;
-  localStorage.setItem(KEY, JSON.stringify(db)); localStorage.setItem(DONE, JSON.stringify(done));
-  try{ _hypLsVer++; _hypHC.k=null; }catch(e){}
-  try{ dfsRenderAll(); dfsSave(); dfsMainRender(); }catch(e){}
+  if(add.length){
+    const db=loadDb(), uid=()=>Math.random().toString(36).slice(2,10), now=new Date().toISOString();
+    let p=db.pages.find(x=>x.title===TITLE);
+    if(!p){ p={id:uid(),icon:ICON,title:TITLE,blocks:[{id:uid(),type:'p',html:DESC,indent:0}],createdAt:now,updatedAt:now}; db.pages.push(p); }
+    add.forEach(d=>{ if(!db.links.some(l=>l.pid===p.id&&l.d===d&&(l.m||'nq')==='nq')) db.links.push({id:uid(),pid:p.id,bid:'',d,m:'nq',note:'',at:now}); });
+    if(!db.currentId&&db.pages[0]) db.currentId=db.pages[0].id;
+    localStorage.setItem(KEY, JSON.stringify(db)); changed=true;
+  }
+  if(newDone) localStorage.setItem(DONE, JSON.stringify(done));
+  if(changed){ try{ _hypLsVer++; _hypHC.k=null; }catch(e){} try{ dfsRenderAll(); dfsSave(); dfsMainRender(); }catch(e){} try{ mfRender(); }catch(e){} }
   return true;
 }
-let n=0; const t=setInterval(()=>{ let ok=false; try{ok=run()}catch(e){console.warn('MA 自動分類',e);ok=true} if(ok||++n>240) clearInterval(t); },500);
-window.addEventListener('nqDataUpdated',()=>{try{run()}catch(e){}});
+let n=0; const t=setInterval(()=>{ let ok=false; try{ok=run()}catch(e){console.warn('MA240 自動分類',e);ok=true} if(ok||++n>240) clearInterval(t); },500);
+})();
+
+/* ============================================================
+   主畫面 📁 回測資料夾：選一個資料夾後，「明天」（＋）從資料夾裡隨機出一天（一輪內不重複），
+   「昨天」（－）回到上一個出過的日子。跟 🎲 隨機模式二選一。
+   ============================================================ */
+const MF_KEY='nqMainFolder_v1';
+let MF=(()=>{ try{ return JSON.parse(localStorage.getItem(MF_KEY)||'null')||{}; }catch(e){ return {}; } })();
+MF.hist=MF.hist||{};
+function mfSave(){ try{ localStorage.setItem(MF_KEY, JSON.stringify(MF)); }catch(e){} }
+function mfFolder(){ return MF.fid ? (dfs.folders||[]).find(f=>f.id===MF.fid) : null; }
+function mfActive(){ return !!mfFolder() && !clsReplayActive; }
+function mfDays(){ const f=mfFolder(); return f ? f.days.filter(dfsDayOk) : []; }
+function mfHist(){ let h=MF.hist[MF.fid]; if(!h||!Array.isArray(h.list)) h=MF.hist[MF.fid]={list:[],ptr:-1,round:[]};
+  h.round=Array.isArray(h.round)?h.round:[]; h.list=h.list.filter(d=>DATA[d]); if(h.ptr>=h.list.length) h.ptr=h.list.length-1; return h; }
+function mfNext(){
+  const h=mfHist();
+  if(h.ptr<h.list.length-1){ h.ptr++; mfSave(); dfsMainGo(h.list[h.ptr]); mfRender(); return; }
+  const P=mfDays(); if(!P.length){ dfsFlash('這個資料夾還沒有日子'); return; }
+  let c=P.filter(d=>!h.round.includes(d));
+  if(!c.length){ h.round=[]; c=P.filter(d=>d!==currentDay); if(!c.length) c=P; dfsFlash('這個資料夾看完一輪了，重新隨機'); }
+  const d=c[Math.floor(Math.random()*c.length)];
+  h.round.push(d); h.list.push(d); h.ptr=h.list.length-1; if(h.list.length>1000){ h.list.shift(); h.ptr--; }
+  mfSave(); dfsMainGo(d); mfRender();
+}
+function mfPrev(){ const h=mfHist(); if(h.ptr>0){ h.ptr--; mfSave(); dfsMainGo(h.list[h.ptr]); mfRender(); } else dfsFlash('已經是第一天'); }
+function mfSelect(fid){
+  mfClosePop(); MF.fid=fid||null; mfSave();
+  if(MF.fid){
+    if(clsReplayActive){ alert('請先退出「🎯 分類回測」'); MF.fid=null; mfSave(); mfRender(); return; }
+    if(dfs.rand){ dfs.rand=false; dfsSave(); dfsMainRender(); }
+    const h=mfHist(); if(h.ptr>=0) dfsMainGo(h.list[h.ptr]); else mfNext();
+  }
+  mfRender();
+}
+function mfRender(){
+  const b=document.getElementById('btnMainFolder'); if(!b) return;
+  try{ dfsSyncFolders(); }catch(e){}
+  const f=mfFolder();
+  if(!f){ b.classList.remove('on'); b.textContent='📁 回測資料夾：關 ▾'; return; }
+  const P=mfDays(), h=mfHist(), seen=h.round.filter(d=>P.includes(d)).length;
+  b.classList.add('on'); b.textContent=`📁 回測：${f.icon?f.icon+' ':''}${f.name}（這輪 ${seen}/${P.length} 天）▾`;
+}
+function mfClosePop(){ const p=document.getElementById('mfbPop'); if(p) p.classList.remove('show'); }
+function mfTogglePop(btn){
+  const p=document.getElementById('mfbPop'); if(p.classList.contains('show')){ mfClosePop(); return; }
+  try{ dfsSyncFolders(); }catch(e){}
+  p.innerHTML=`<div class="mf-t">主畫面回測哪個資料夾？（明天＝隨機下一天，昨天＝上一天）</div>
+    <div class="mf-fi${MF.fid?'':' in'}" style="--c:#94a3b8" onclick="mfSelect(null)"><span class="ck">${MF.fid?'':'✓'}</span><span class="nm">關（一般換日）</span></div>`+
+    (dfs.folders.length ? dfs.folders.map(f=>{ const on=f.id===MF.fid;
+      return `<div class="mf-fi${on?' in':''}" style="--c:${f.color}" onclick="mfSelect('${f.id}')"><span class="ck">${on?'✓':''}</span><span class="nm">${f.icon?dclsEsc(f.icon)+' ':''}${dclsEsc(f.name)}</span><span class="n">${f.days.length} 天</span></div>`; }).join('')
+      : '<div class="mf-empty">還沒有資料夾</div>');
+  p.classList.add('show');
+  const r=btn.getBoundingClientRect(); p.style.top=(r.bottom+6)+'px'; p.style.left=Math.max(6,Math.min(window.innerWidth-300,r.left))+'px';
+}
+(()=>{
+  const rb=document.getElementById('btnRand'); if(!rb) return;
+  const b=document.createElement('button'); b.className='day-btn'; b.id='btnMainFolder';
+  b.title='📁 在主畫面回測某個資料夾：明天（＋）從資料夾裡隨機出一天，昨天（－）回上一個'; b.style.cssText='font-size:12px;padding:0 8px;width:auto;';
+  b.onclick=()=>mfTogglePop(b); rb.after(b);
+  const p=document.createElement('div'); p.id='mfbPop'; p.className='mf-pop'; document.body.appendChild(p);
+  const st=document.createElement('style'); st.textContent='#btnMainFolder.on{background:#0e7490;border-color:#0e7490;color:#fff;}'; document.head.appendChild(st);
+  document.addEventListener('mousedown',e=>{ if(p.classList.contains('show') && !p.contains(e.target) && e.target!==b) mfClosePop(); });
+  // 換日接上資料夾回測
+  const gn=goNextDay, gp=goPrevDay, tr=toggleRandMode;
+  goNextDay=function(){ if(mfActive()){ mfNext(); return; } return gn.apply(this,arguments); };
+  goPrevDay=function(){ if(mfActive()){ mfPrev(); return; } return gp.apply(this,arguments); };
+  [['btnPrevDay2',gp,()=>goPrevDay()],['btnNextDay2',gn,()=>goNextDay()]].forEach(([id,o,w])=>{ const el=document.getElementById(id); if(el){ el.removeEventListener('click',o); el.addEventListener('click',w); } });
+  toggleRandMode=function(){ if(!dfs.rand && MF.fid){ MF.fid=null; mfSave(); } const r=tr.apply(this,arguments); mfRender(); return r; };
+  mfRender();
 })();
 </script>
 </body>
