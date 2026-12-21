@@ -16431,5 +16431,48 @@ function dfsRenderSide(){
 }
 try{ _dfsSyncSig=dfsSyncFolders(); dfsSave(); }catch(e){ console.warn(e); }
 </script>
+<script>
+/* 自動分類：美股開盤（夏 21:30／冬 22:30）到台灣 00:00，5 分K 有沒有碰到 5/60、5/240
+   → 自動放進假設日誌的三個策略資料夾（只新增；你自己拿出來的日子不會再被塞回去）
+   新資料進來的日子也會自動分類 */
+(()=>{
+const KEY='nq-notes-v1', DONE='nqMaAuto_done_v1', DESC='自動分類：美股開盤（夏令 21:30／冬令 22:30）到台灣時間 00:00 之間，5 分K 的高低點有碰到該均線（低點 ≤ 均線 ≤ 高點）。';
+const F={both:['🟣','美盤碰 5/240＋5/60（兩條都碰）'],a240:['🔵','美盤只碰 5/240'],a60:['🟢','美盤只碰 5/60']};
+function run(){
+  if(typeof DATA==='undefined'||typeof DAYS==='undefined'||!DAYS.length||typeof MKT==='undefined') return false;
+  if(MKT.id!=='nq') return true;
+  let done={}; try{done=JSON.parse(localStorage.getItem(DONE)||'{}')||{}}catch(e){}
+  const add={both:[],a240:[],a60:[]}; let changed=false;
+  DAYS.forEach(d=>{
+    if(done[d]) return; const v=DATA[d]; if(!v||!v['1k']||!v['1k'].length||!v['5k']) return;
+    const k1=v['1k'], lo=k1[0].idx, hi=k1[k1.length-1].idx, op={'06:00':'21:30','07:00':'22:30'}[k1[0].ts]; if(!op) return;
+    const bars=v['5k'].filter(b=>b.idx>=lo&&b.idx<=hi&&b.ts>=op&&b.ts<='23:55');
+    if(!bars.length||bars[bars.length-1].ts!=='23:55') return;           // 休市或還沒收到 00:00：之後再判斷
+    done[d]=1; changed=true;
+    if(bars.some(b=>b.m240==null||b.m60==null)) return;                   // 均線還算不出來（資料第一天）
+    const t240=bars.some(b=>b.l<=b.m240&&b.m240<=b.h), t60=bars.some(b=>b.l<=b.m60&&b.m60<=b.h);
+    if(t240&&t60) add.both.push(d); else if(t240) add.a240.push(d); else if(t60) add.a60.push(d);
+  });
+  if(!changed) return true;
+  let db=null; try{db=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+  if(!db||typeof db!=='object') db={};
+  db.pages=Array.isArray(db.pages)?db.pages:[]; db.links=Array.isArray(db.links)?db.links:[];
+  const uid=()=>Math.random().toString(36).slice(2,10), now=new Date().toISOString();
+  Object.keys(F).forEach(k=>{
+    if(!add[k].length) return; const [icon,title]=F[k];
+    let p=db.pages.find(x=>x.title===title);
+    if(!p){ p={id:uid(),icon,title,blocks:[{id:uid(),type:'p',html:DESC,indent:0}],createdAt:now,updatedAt:now}; db.pages.push(p); }
+    add[k].forEach(d=>{ if(!db.links.some(l=>l.pid===p.id&&l.d===d&&(l.m||'nq')==='nq')) db.links.push({id:uid(),pid:p.id,bid:'',d,m:'nq',note:'',at:now}); });
+  });
+  if(!db.currentId&&db.pages[0]) db.currentId=db.pages[0].id;
+  localStorage.setItem(KEY, JSON.stringify(db)); localStorage.setItem(DONE, JSON.stringify(done));
+  try{ _hypLsVer++; _hypHC.k=null; }catch(e){}
+  try{ dfsRenderAll(); dfsSave(); dfsMainRender(); }catch(e){}
+  return true;
+}
+let n=0; const t=setInterval(()=>{ let ok=false; try{ok=run()}catch(e){console.warn('MA 自動分類',e);ok=true} if(ok||++n>240) clearInterval(t); },500);
+window.addEventListener('nqDataUpdated',()=>{try{run()}catch(e){}});
+})();
+</script>
 </body>
 </html>
