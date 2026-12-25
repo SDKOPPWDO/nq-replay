@@ -502,6 +502,10 @@ canvas.cross{pointer-events:none;}
 .ind-item-top{display:flex;align-items:center;gap:8px;}
 .ind-item-name{flex:1;font-size:12px;font-weight:700;color:var(--t1);}
 .ind-item-desc{font-size:10px;color:var(--t3);line-height:1.5;margin-top:5px;}
+.ind-tfs{display:flex;align-items:center;gap:4px;margin-top:7px;font-size:10px;color:var(--t3);}
+.ind-tfs span{margin-right:2px;}
+.ind-tfs button{flex:1;height:22px;border-radius:5px;border:1px solid var(--b2);background:var(--bg2);color:var(--t3);font-family:inherit;font-size:10.5px;font-weight:700;cursor:pointer;padding:0;}
+.ind-tfs button.on{background:#2563eb;border-color:#2563eb;color:#fff;}
 .ind-opt{display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--t2);margin-top:6px;cursor:pointer;user-select:none;}
 .ind-opt input{accent-color:#3b82f6;cursor:pointer;}
 .ind-opt .ind-num{width:58px;height:22px;border-radius:5px;border:1px solid var(--b2);background:var(--bg2);color:var(--t1);font-family:inherit;font-size:11px;text-align:center;margin-left:auto;}
@@ -1595,6 +1599,7 @@ svg[onmousemove^="chartXHair"]{cursor:crosshair;}
 .dcls-ma{display:flex;gap:4px;align-items:center;}
 .dcls-ma button{height:28px;padding:0 8px;border-radius:7px;border:1px solid var(--b2);background:var(--bg3);color:var(--t1);font-size:11px;font-weight:800;cursor:pointer;font-family:inherit;display:flex;align-items:center;gap:5px;}
 .dcls-ma button.off{opacity:.35;}
+.dcls-ma button.part{border-style:dashed;border-color:#f59e0b;}
 .dcls-ma i{display:inline-block;width:14px;height:3px;border-radius:2px;}
 @media (max-width:820px){ #dclsCanvasMulti.lr{flex-direction:column;} }
 .dcls-noday{flex:1;display:flex;align-items:center;justify-content:center;color:var(--t3);font-size:13px;border:1px dashed var(--b2);border-radius:10px;}
@@ -1618,6 +1623,99 @@ svg[onmousemove^="chartXHair"]{cursor:crosshair;}
 .dfs-synced{font-size:11px;color:#c4b5fd;padding:4px 6px 2px;}
 .dfs-dots{margin-left:auto;display:flex;gap:3px;}
 .dfs-dots i{width:7px;height:7px;border-radius:50%;display:block;}
+/* ============================================================
+   外觀：看盤機台。面板是凸起的金屬件、按鍵有厚度、K 線圖是嵌進去的螢幕；黃銅色只給「選中／正在用」
+   ============================================================ */
+:root{--bg:#14171c;--bg2:#20252c;--bg3:#2a3038;--b1:#0d1014;--b2:#3b434e;--t1:#f1f3f6;--t2:#b7bfca;--t3:#8a94a2;--blue:#3b71ad;--r:9px;--rs:7px;
+  --brass:#dcae5c;--brass-d:#a97b2f;--brass-ink:#1d1506;
+  --panel:linear-gradient(180deg,#2b313a 0,#22272f 48px,#1d2128 100%);
+  --key:linear-gradient(180deg,#3d4550 0,#2f363f 52%,#282e36 100%);
+  --key-on:linear-gradient(180deg,#f0c87d 0,#dcae5c 45%,#c08f3e 100%);
+  --lift:inset 0 1px 0 rgba(255,255,255,.13),inset 0 -1px 0 rgba(0,0,0,.35),0 1px 0 #0b0d10,0 2px 4px rgba(0,0,0,.45);
+  --lift-on:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(90,55,0,.45),0 1px 0 #0b0d10,0 2px 8px rgba(220,174,92,.28);
+  --press:inset 0 2px 5px rgba(0,0,0,.6);
+  --plate:inset 0 1px 0 rgba(255,255,255,.1),inset 0 0 0 1px rgba(255,255,255,.035),0 0 0 1px #0a0c0f,0 8px 20px rgba(0,0,0,.42);
+  --sunk:inset 0 2px 7px rgba(0,0,0,.8),inset 0 0 0 1px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.08);
+  --float:inset 0 1px 0 rgba(255,255,255,.14),0 0 0 1px #0a0c0f,0 24px 60px rgba(0,0,0,.65),0 6px 16px rgba(0,0,0,.45);}
+html,body{font-family:"Segoe UI",-apple-system,"PingFang TC","Microsoft JhengHei UI",sans-serif;}
+body,.dcls-ov,.tresult-overlay{background:radial-gradient(120% 70% at 50% -10%,#2c333d 0,#1a1e24 45%,#121519 100%);}
+#loading{background:radial-gradient(90% 70% at 50% 30%,#2c333d,#121519);}
+*{scrollbar-width:thin;scrollbar-color:#48515d transparent;}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--brass);outline-offset:1px;}
+
+/* 上方工具列 */
+.app{gap:8px;padding:8px;}
+.topbar{gap:7px;padding:8px 12px;border:0;border-radius:12px;background:var(--panel);box-shadow:var(--plate);flex-wrap:wrap;}
+.app-title{font-size:16px;letter-spacing:.06em;min-width:130px;}
+.mkt-switch,.tf-wrap,.day-nav,.dcls-tfs,.dfs-seg{background:#12151a;border:0!important;border-radius:9px;padding:3px;gap:3px;box-shadow:var(--sunk);overflow:visible;}
+.dfs-seg{display:inline-flex;}
+.tf-lbl{display:none;}
+.day-btn,.date-display,.tf-btn,.mode-btn,.mkt-switch button,.dcls-btn,.dcls-tf,.dcls-nav,.dcls-ma button,.dfs-seg button,.dfs-sel,.zoom-btn,.cal-nav,.sn-btn,.sn-tfb,.story-backup-btn,.clsrp-exit,.clsrp-navbtn,.tresult-tab,.tresult-apply-btn,.tresult-reset-range-btn,.cbtn,.tver-mini button,.dfs-fb{
+  background:var(--key);border:1px solid #11141800;color:var(--t1);box-shadow:var(--lift);border-radius:7px;transition:filter .12s,transform .06s;}
+.day-btn,.date-display{height:30px;font-weight:600;}
+.date-display{display:flex;align-items:center;font-variant-numeric:tabular-nums;}
+.day-nav .day-btn,.day-nav .date-display{height:26px;}
+.mkt-switch button,.tf-btn,.dcls-tf,.dfs-seg button{height:26px;padding:0 11px;font-size:12px;font-weight:700;color:var(--t2);border:0!important;border-radius:6px;}
+.mkt-switch button:not(.on),.tf-btn:not(.on),.dcls-tf:not(.on),.dfs-seg button:not(.on){background:none;box-shadow:none;}
+.day-btn:hover,.date-display:hover,.tf-btn:hover,.mkt-switch button:hover,.dcls-btn:hover,.dcls-tf:hover,.dcls-nav:hover,.zoom-btn:hover,.cbtn:hover,.sn-btn:hover,.tresult-tab:hover{filter:brightness(1.14);border-color:transparent;}
+.day-btn:active,.tf-btn:active,.dcls-btn:active,.dcls-nav:active,.zoom-btn:active,.cbtn:active,.date-display:active{opacity:1;transform:translateY(1px);box-shadow:var(--press);}
+.mkt-switch button.on,.tf-btn.on,.dcls-tf.on,.dfs-seg button.on,.day-btn.on,.day-btn.ind-on,.mode-btn.on,.dcls-btn.pri,.tresult-tab.on,.cal-day.selected,.cbtn.next,.sn-btn.pri{
+  background:var(--key-on)!important;color:var(--brass-ink)!important;box-shadow:var(--lift-on)!important;border-color:transparent!important;}
+.prog{height:3px;border-radius:2px;background:#0d1013;box-shadow:0 1px 0 rgba(255,255,255,.06);margin:-3px 6px;overflow:hidden;}
+.pbar{background:linear-gradient(90deg,var(--brass-d),var(--brass));}
+
+/* 圖表：凸起的外框＋凹進去的螢幕 */
+.main-content{gap:8px;overflow:visible;}
+.charts-col{overflow:visible;}
+.ccol,.treplay-canvas-wrap{background:var(--panel);border:0;border-radius:12px;box-shadow:var(--plate);padding:0 6px 6px;}
+.chdr,.treplay-canvas-hdr{background:none;border:0;padding:5px 5px;min-height:32px;gap:10px;}
+.chdr-l{font-size:13px;letter-spacing:.03em;white-space:nowrap;}
+.cwrap,.treplay-canvas-body{border-radius:7px;overflow:hidden;background:#090b0e;}
+.cwrap::after,.treplay-canvas-body::after{content:"";position:absolute;inset:0;border-radius:7px;pointer-events:none;box-shadow:inset 0 3px 9px rgba(0,0,0,.75),inset 0 0 0 1px rgba(0,0,0,.85);z-index:2;}
+.charts-col>.tf-split{flex-basis:8px;background:none;}
+.charts-col>.tf-split::after{background:#56606d;}
+.charts-col>.tf-split:hover,.charts-col>.tf-split.on{background:rgba(220,174,92,.25);border-radius:4px;}
+.zoom-btn{height:22px;min-width:22px;}
+.chdr-price,.chdr-wick-item,.chdr-time-item{background:#14181d!important;box-shadow:var(--sunk);border-radius:6px;}
+.chdr-price-lbl,.chdr-wick-lbl,.chdr-time-lbl{font-size:10px;color:var(--t3);}
+.chdr-wick-val,.chdr-time-val{color:var(--t1);}
+.chdr-r{white-space:nowrap;}
+
+/* 右邊操作鍵 */
+.btn-col{width:108px;border:0!important;border-radius:12px;background:var(--panel);box-shadow:var(--plate);padding:10px 8px;}
+.btn-sep{background:#101317;box-shadow:0 1px 0 rgba(255,255,255,.06);}
+.cbtn{font-weight:700;padding:13px 4px;}
+.cbtn.dim{color:var(--t2);font-weight:600;}
+.nav-gap{height:12px;border:0;}
+.cfg-lbl,.nav-grp-lbl,.poslbl,.trade-toggle-lbl{font-size:11px;letter-spacing:0;color:var(--t3);}
+#cfgrow>button{border:0!important;border-radius:7px!important;background:var(--key)!important;color:var(--t1)!important;box-shadow:var(--lift);height:28px;}
+.cinp,.trade-qty-inp,.sn-inp,.ind-opt .ind-num,.dcls-side-tools input,.dfs-add input,.tresult-date-inp{background:#14181d!important;border:1px solid #0c0f12!important;box-shadow:var(--sunk);color:var(--t1);}
+.trade-switch{background:#12151a;box-shadow:var(--sunk);}
+.trade-switch.on{background:linear-gradient(180deg,var(--brass-d),var(--brass));}
+.trade-switch-knob{background:linear-gradient(180deg,#fff,#c3cad3);box-shadow:0 1px 3px rgba(0,0,0,.6);}
+.trade-action-btn{box-shadow:var(--lift);}
+.trade-buy{background:linear-gradient(180deg,#ee6058,#c93a34);}
+.trade-sell{background:linear-gradient(180deg,#33b56f,#1d8a50);}
+
+/* 側欄、卡片、浮窗 */
+.dcls-side,.story-col,.treplay-list,.treplay-detail,.tver-mini,.cmp-vlist,.tresult-section,.tresult-stat,.tresult-hero-card{background:var(--panel);border:0;border-radius:12px;box-shadow:var(--plate);}
+.dcls-cat{border:0;background:#191d23;box-shadow:var(--sunk);}
+.dcls-day.on{background:rgba(220,174,92,.16);border-color:var(--brass-d);}
+.dcls-btn.hyp-open,.hyp-add{border-color:transparent;color:var(--t1);}
+.hyp-add{background:none;padding-left:0;}
+.hyp-add .hyp-apply{background:var(--key);border-color:transparent;height:28px;}
+.dfs-synced,.hyp-add>span{color:var(--t2);}
+.dcls-date{font-family:inherit;font-variant-numeric:tabular-nums;}
+.ind-popup,.cal-popup,.cpopup,.clsrp-popup,.dcls-pop,.mf-pop,.tfv-pop{background:linear-gradient(180deg,#303740,#22272e)!important;border:0!important;border-radius:13px!important;box-shadow:var(--float)!important;}
+.ind-item{background:#1b2026;border:0;box-shadow:var(--sunk);}
+.ind-item.on{background:#262419;box-shadow:var(--sunk),inset 3px 0 0 var(--brass);}
+.ind-tfs button,.tfv-pop .tfv-g .c{background:#14181d;border:0;box-shadow:var(--sunk);}
+.ind-tfs button.on,.tfv-pop .tfv-g .c.on{background:var(--key-on);color:var(--brass-ink);box-shadow:var(--lift-on);}
+.tfv-pop .tfv-g .t.me{color:var(--brass);}
+.dcls-ov{padding:10px 12px;}
+@media (max-width:900px){.app{padding:4px;gap:5px;}.main-content{gap:4px;}.chdr{flex-wrap:wrap;}}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important;}}
 </style>
 </head>
 <body>
@@ -1625,15 +1723,15 @@ svg[onmousemove^="chartXHair"]{cursor:crosshair;}
 <div class="app" style="display:none" id="appRoot">
   <div class="topbar">
     <span class="app-title"><span class="mkt-switch" title="切換商品：NQ／台指（兩邊各自保留進度、筆記、交易紀錄）"><button data-m="nq" onclick="switchMarket('nq')">NQ</button><button data-m="tx" onclick="switchMarket('tx')">台指</button></span><span id="appTitleTxt">複盤</span></span>
-    <button class="day-btn" onclick="openHypJournal()" title="📔 假設日誌：另開視窗" style="font-size:12px;padding:0 8px;width:auto;">📔 假設日誌</button>
-    <button class="day-btn" onclick="openDayCls()" title="🗂 分類：資料夾回測——只從你資料夾裡的日子隨機出題，從美股開盤前 1 分鐘開始一根一根看；也可以管理資料夾、匯出備份" style="font-size:12px;padding:0 8px;width:auto;">🗂 分類</button>
-    <button class="day-btn sns-status" onclick="snsOpen()" title="GitHub 同步設定（填 repo＋token，就會自動上傳／抓回資料）" style="font-size:12px;padding:0 8px;width:auto;">☁ 同步：未設定</button>
-    <button class="day-btn" id="btnRand" onclick="toggleRandMode()" title="🎲 隨機模式：按「明天」（＋）會隨機出一天；看完按「📁 加入資料夾」分類，分過的日子就不會再隨機出現。「昨天」（－）回到上一個隨機出的日子" style="font-size:12px;padding:0 8px;width:auto;">🎲 隨機：關</button>
-    <button class="day-btn" id="btnRandFolder" onclick="toggleMainFpop(this)" title="把這天加進資料夾（隨機模式下也可以用數字鍵 1～9）" style="font-size:12px;padding:0 8px;width:auto;display:none;">📁 加入資料夾 ▾</button>
+    <button class="day-btn" onclick="openHypJournal()" title="📔 假設日誌：另開視窗" style="font-size:12px;padding:0 8px;width:auto;">假設日誌</button>
+    <button class="day-btn" onclick="openDayCls()" title="🗂 分類：資料夾回測——只從你資料夾裡的日子隨機出題，從美股開盤前 1 分鐘開始一根一根看；也可以管理資料夾、匯出備份" style="font-size:12px;padding:0 8px;width:auto;">分類</button>
+    <button class="day-btn sns-status" onclick="snsOpen()" title="GitHub 同步設定（填 repo＋token，就會自動上傳／抓回資料）" style="font-size:12px;padding:0 8px;width:auto;">同步：未設定</button>
+    <button class="day-btn" id="btnRand" onclick="toggleRandMode()" title="🎲 隨機模式：按「明天」（＋）會隨機出一天；看完按「📁 加入資料夾」分類，分過的日子就不會再隨機出現。「昨天」（－）回到上一個隨機出的日子" style="font-size:12px;padding:0 8px;width:auto;">隨機：關</button>
+    <button class="day-btn" id="btnRandFolder" onclick="toggleMainFpop(this)" title="把這天加進資料夾（隨機模式下也可以用數字鍵 1～9）" style="font-size:12px;padding:0 8px;width:auto;display:none;">加入資料夾 ▾</button>
     <button class="day-btn" id="btnStartMode" onclick="toggleStartMode()" title="選擇復盤從哪裡開始（循環切換）：藍框最後一根 → 黃框最後一根 → 紅框最後一根" style="font-size:12px;padding:0 8px;width:auto;">起始：藍框最後一根</button>
-    <button class="day-btn" id="btnViewMode" onclick="toggleViewMode()" title="觀看模式：所有有資料的範圍都能用滑鼠左右拉著看（不受「看不到未來」限制）；點日期會直接跳到那天。觀看模式下不能播放、不能下模擬單" style="font-size:12px;padding:0 8px;width:auto;">👁 觀看：關</button>
-    <button class="day-btn tflay-btn" onclick="toggleTfLayout()" title="多個格局（例如 5K＋60K）要上下排還是左右排" style="font-size:12px;padding:0 8px;width:auto;">⬍ 上下</button>
-    <button class="day-btn ind-trigger" id="btnIndicators" onclick="toggleIndicatorMenu(this)" title="開啟指標選單" style="font-size:12px;padding:0 8px;width:auto;">📐 指標</button>
+    <button class="day-btn" id="btnViewMode" onclick="toggleViewMode()" title="觀看模式：所有有資料的範圍都能用滑鼠左右拉著看（不受「看不到未來」限制）；點日期會直接跳到那天。觀看模式下不能播放、不能下模擬單" style="font-size:12px;padding:0 8px;width:auto;">觀看：關</button>
+    <button class="day-btn tflay-btn" onclick="toggleTfLayout()" title="多個格局（例如 5K＋60K）要上下排還是左右排" style="font-size:12px;padding:0 8px;width:auto;">上下排</button>
+    <button class="day-btn ind-trigger" id="btnIndicators" onclick="toggleIndicatorMenu(this)" title="開啟指標選單" style="font-size:12px;padding:0 8px;width:auto;">指標</button>
     <div class="day-nav">
       <button class="day-btn" id="btnPrevDay">‹</button>
       <div class="date-display" id="dateDisplay" onclick="toggleCal()">—</div>
@@ -1721,7 +1819,7 @@ svg[onmousemove^="chartXHair"]{cursor:crosshair;}
         <span class="sn-title">🗂 行情分類</span>
         <span class="sn-now" id="snNow">—</span>
       </div>
-      <button class="sns-status sns-bar" onclick="snsOpen()">☁ 同步：未設定</button>
+      <button class="sns-status sns-bar" onclick="snsOpen()">同步：未設定</button>
       <div class="sn-body" id="snBody">
         <div class="sn-tip-cls">行情分類改到 <b>📊 結算 → 🌐 總體行情回顧</b>，按「🏷 分類這天行情」（5K＋60K 一起存，可以在圖上畫區塊、自動編號）。</div>
         <div class="sn-draft" id="snDraft" hidden>
@@ -1786,17 +1884,17 @@ svg[onmousemove^="chartXHair"]{cursor:crosshair;}
 <!-- 🗂 分類：資料夾回測（資料夾在主畫面 🎲 隨機模式裡分類） -->
 <div class="dcls-ov" id="dclsOv">
   <div class="dcls-top">
-    <button class="dcls-btn" id="dclsSideBtn" onclick="dclsToggleSide()" title="收起／打開左邊的資料夾清單">◧ 清單</button>
-    <span class="dcls-title">🗂 分類</span>
-    <button class="dcls-btn hyp-open" onclick="openHypJournal()" title="另開一個視窗寫假設；正在看的這天可以套用到假設，以後打開假設就看得到所有套用過的日子">📔 假設日誌</button>
-    <button class="dcls-btn" id="hypHintBtn" onclick="hypToggleHint()" title="在假設日誌標過的 K 棒，會在這裡一閃一閃（回測時不想被提示就關掉）">💡 K棒提示：開</button>
+    <button class="dcls-btn" id="dclsSideBtn" onclick="dclsToggleSide()" title="收起／打開左邊的資料夾清單">清單</button>
+    <span class="dcls-title">分類</span>
+    <button class="dcls-btn hyp-open" onclick="openHypJournal()" title="另開一個視窗寫假設；正在看的這天可以套用到假設，以後打開假設就看得到所有套用過的日子">假設日誌</button>
+    <button class="dcls-btn" id="hypHintBtn" onclick="hypToggleHint()" title="在假設日誌標過的 K 棒，會在這裡一閃一閃（回測時不想被提示就關掉）">K棒提示：開</button>
     <span class="dfs-seg" id="dfsBtSeg"><button id="dfsBtOn" onclick="dfsSetBt(true)" title="回測：從美股開盤前 1 分鐘開始，一根一根往後播（看不到未來）">▶ 回測</button><button id="dfsBtOff" onclick="dfsSetBt(false)" title="不回測：直接顯示整天，包含後面的美股行情">👁 不回測</button></span>
     <select id="dfsSel" class="dfs-sel" onchange="dfsSetSel(this.value);this.blur()" title="要回測哪個資料夾"></select>
     <span class="dfs-stat" id="dfsStat"></span>
     <span class="dcls-sp"></span>
     <div class="dcls-ma" id="dclsMa" title="均線（和主畫面共用設定）"></div>
-    <button class="dcls-btn" id="dclsLay" onclick="dclsToggleLay()" title="多個格局要左右排還是上下排">⬌ 左右</button>
-    <button class="dcls-btn ind-trigger" onclick="toggleIndicatorMenu(this)" title="指標設定（和主畫面共用；要看到藍黃紅框，請開「亞盤／歐盤／美盤」）">📐 指標</button>
+    <button class="dcls-btn" id="dclsLay" onclick="dclsToggleLay()" title="多個格局要左右排還是上下排">左右排</button>
+    <button class="dcls-btn ind-trigger" onclick="toggleIndicatorMenu(this)" title="指標設定（和主畫面共用；要看到藍黃紅框，請開「亞盤／歐盤／美盤」）">指標</button>
     <div class="dcls-tfs" id="dclsTfs"></div>
     <button class="dcls-btn" onclick="closeDayCls()">✕ 關閉</button>
   </div>
@@ -1907,7 +2005,7 @@ svg[onmousemove^="chartXHair"]{cursor:crosshair;}
         <option value="new">日期新→舊</option><option value="old">日期舊→新</option>
       </select>
       <span class="sn-lib-tip">↑ ↓ 切換截圖 · Esc 關閉</span>
-      <button class="sn-btn sns-status" onclick="snsOpen()">☁ 同步：未設定</button>
+      <button class="sn-btn sns-status" onclick="snsOpen()">同步：未設定</button>
       <button class="sn-btn" onclick="snCloseLib()">✕ 關閉</button>
     </div>
     <div class="sn-filt">
@@ -1925,7 +2023,7 @@ svg[onmousemove^="chartXHair"]{cursor:crosshair;}
             <b id="snDWhen"></b>
             <span class="sn-tfs" id="snDTfs"></span>
             <span class="sn-zoom"><button class="sn-tfb" onclick="snDZoom(1,null)" title="縮小：看更多 K 棒">小</button><button class="sn-tfb" onclick="snDZoom(-1,null)" title="放大：看更少 K 棒">大</button><button class="sn-tfb" onclick="snDZoomReset()" title="回到一天（24 小時）">↺ 一天</button></span>
-            <button class="sn-tfb ind-trigger" onclick="toggleIndicatorMenu(this)">📐 指標</button>
+            <button class="sn-tfb ind-trigger" onclick="toggleIndicatorMenu(this)">指標</button>
             <span class="sn-det-pos" id="snDPos"></span>
           </div>
           <div class="sn-det-sub"><span class="sn-det-ohlc" id="snDOhlc"></span><span class="sn-det-hint">滾輪＝放大縮小 · 右鍵拖曳＝左右移動 · 左鍵拖曳＝反白時間段</span></div>
@@ -2029,7 +2127,7 @@ a{color:var(--accent)}
 .tx span[class*="bg-"]{border-radius:3px;padding:0 2px}
 
 /* 側欄 */
-#side{width:258px;flex:none;background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;z-index:20}
+#side{width:var(--side-w,258px);flex:none;background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;z-index:20}
 .sh{display:flex;align-items:center;gap:8px;padding:14px 14px 8px}
 .sh b{font-size:14px;font-weight:700;letter-spacing:.02em}
 .sh .x{margin-left:auto}
@@ -2285,7 +2383,43 @@ body.bselecting,body.bselecting *{user-select:none!important;-webkit-user-select
 
 /* 側欄收合 */
 #side{transition:width .18s,border-color .18s;overflow:hidden}
-#side>*{min-width:257px}
+#side>*{min-width:calc(var(--side-w,258px) - 1px)}
+#side>#search{min-width:0}
+/* 左側寬度：拖右邊那條線調整 */
+#sideGrip{flex:none;width:9px;margin:0 -4px 0 -5px;z-index:21;cursor:col-resize;position:relative;touch-action:none}
+#sideGrip::after{content:"";position:absolute;top:0;bottom:0;left:3px;width:3px;background:transparent;transition:background .12s}
+#sideGrip:hover::after,#sideGrip.drag::after{background:var(--accent)}
+body.sidecol #sideGrip{display:none}
+body.wsplit,body.wsplit *{cursor:col-resize!important;user-select:none!important}
+body.wsplit #side{transition:none}
+/* 資料夾 */
+.pi{user-select:none;padding-left:calc(8px + var(--d,0)*16px);position:relative}
+.pi .car{width:12px;margin:0 -4px 0 -4px;flex:none;text-align:center;font-size:9px;color:var(--muted);transition:transform .12s}
+.pi.open .car{transform:rotate(90deg)}
+.pi.fd{color:var(--ink);font-weight:500}
+.pi .cnt{flex:none;font-size:11.5px;color:var(--faint);font-weight:400}
+.pi .pbtn{border:0;background:none;color:var(--faint);cursor:pointer;padding:0 4px;font-size:15px;line-height:1;flex:none;display:none}
+.pi .pdel{display:none}
+.pi:hover .pbtn,.pi:hover .pdel,.pi:focus-within .pbtn,.pi:focus-within .pdel{display:block}
+.pi:hover .cnt{display:none}
+.pi .pbtn:hover{color:var(--ink)}
+.pi .path{flex:none;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px;color:var(--faint)}
+.pi input.ren{flex:1;min-width:0;background:var(--bg);border:1px solid var(--accent);border-radius:4px;padding:0 5px;font-size:14px;outline:none;user-select:text}
+.pnone{padding:3px 8px 3px calc(28px + var(--d,0)*16px);font-size:12.5px;color:var(--faint);cursor:pointer;border-radius:6px}
+.pnone:hover{background:var(--hover);color:var(--ink2)}
+.pi.moving{opacity:.35}
+.pi.dropB::before,.pi.dropA::before{content:"";position:absolute;left:calc(6px + var(--d,0)*16px);right:4px;height:2px;background:var(--accent);border-radius:2px;top:-1px;pointer-events:none}
+.pi.dropA::before{top:auto;bottom:-1px}
+.pi.dropIn,.pnone.dropIn{background:rgb(94 157 230 / .22);box-shadow:inset 0 0 0 1px var(--accent)}
+#plist.dropEnd{box-shadow:inset 0 -2px 0 var(--accent)}
+#sideGhost{position:fixed;z-index:80;pointer-events:none;background:var(--panel);border:1px solid var(--line2);border-radius:6px;padding:3px 10px;font-size:13.5px;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-shadow:0 6px 20px rgb(0 0 0 / .5)}
+body.sdrag,body.sdrag *{cursor:grabbing!important}
+#sideMenu{width:230px;max-height:80vh;overflow:auto}
+#sideMenu button{display:block;width:100%;border:0;background:none;border-radius:5px;padding:5px 8px;cursor:pointer;text-align:left;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sideMenu button:hover{background:var(--hover)}
+#sideMenu button:disabled{color:var(--faint);cursor:default;background:none}
+#sideMenu .danger{color:#ec716d}
+#sideMenu hr{border:0;border-top:1px solid var(--line2);margin:4px 0}
 @media (min-width:861px){body.sidecol #side{width:0;border-right-color:transparent}body.sidecol #menuBtn{display:inline-flex}}
 @media (max-width:1100px){.fkwrap.v-side{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}}
 /* 分支裡面再分岔：標頭換行，不要擠成直排 */
@@ -2297,10 +2431,11 @@ body.bselecting,body.bselecting *{user-select:none!important;-webkit-user-select
   #side{position:fixed;top:0;bottom:0;left:0;box-shadow:12px 0 30px rgb(0 0 0 / .5);transform:translateX(-105%);transition:transform .18s}
   body.sideopen #side{transform:none}
   #menuBtn{display:inline-flex}
+  #sideGrip{display:none}
   .gut{left:-44px}
   .sync span:last-child{display:none}
 }
-@media (hover:none){.gut{opacity:.55}.phbtns{opacity:1}.pi .pdel{opacity:1}.qadd{opacity:.6}.act.none{opacity:.6}}
+@media (hover:none){.gut{opacity:.55}.phbtns{opacity:1}.pi .pdel{opacity:1}.pi .pbtn,.pi .pdel{display:block}.qadd{opacity:.6}.act.none{opacity:.6}}
 /* ===== 假設日誌視窗：上半部＝筆記，下半部＝套用的走勢 ===== */
 #hypTop{flex:none;height:var(--hyp-top,50vh);min-height:140px;display:flex;position:relative;overflow:hidden}
 #hypSplit{flex:none;height:8px;cursor:row-resize;background:#1c1c1c;border-top:1px solid var(--line);border-bottom:1px solid var(--line);display:grid;place-items:center}
@@ -2378,6 +2513,34 @@ body.hsplit,body.hsplit *{cursor:row-resize!important;user-select:none!important
 .blk.hasHint>.bc::after{content:"📍" attr(data-hn);flex:none;font-size:11px;color:#fdba74;margin-top:3px;opacity:.85}
 .blk.hintAct>.bc{box-shadow:inset 3px 0 0 #f97316}
 .hb-h.act em{color:#1a1a1a}.hb-h.act b{color:#1a1a1a}
+/* 外觀：跟回測畫面同一套（凸起的面板、凹進去的螢幕、黃銅色＝選中） */
+:root{--bg:#1b1f25;--side:#21262d;--panel:#2b3139;--hover:#363e48;--line:#0f1216;--line2:#434c58;--ink:#eef1f4;--ink2:#c9d0d9;--muted:#98a2b0;--faint:#76808d;--accent:#dcae5c;
+  --key:linear-gradient(180deg,#3d4550 0,#2f363f 52%,#282e36 100%);--lift:inset 0 1px 0 rgba(255,255,255,.13),inset 0 -1px 0 rgba(0,0,0,.35),0 1px 0 #0b0d10,0 2px 4px rgba(0,0,0,.45);--sunk:inset 0 2px 6px rgba(0,0,0,.65),0 1px 0 rgba(255,255,255,.07)}
+#side{background:linear-gradient(180deg,#2b313a 0,#22272f 60px,#1d2128);border-right:1px solid #0b0e11;box-shadow:inset -1px 0 0 rgba(255,255,255,.05),4px 0 18px rgba(0,0,0,.3)}
+#search{background:#14181d;border-color:#0c0f12;box-shadow:var(--sunk)}
+.pi.on{background:var(--key);box-shadow:var(--lift),inset 3px 0 0 var(--accent)}
+header.top{background:linear-gradient(180deg,#2b313a,#22272e);box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 4px 14px rgba(0,0,0,.28);z-index:5}
+.sfoot{border-top-color:#0f1216;box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+.pop,.sheet{background:linear-gradient(180deg,#323943,#272d35)!important;border-color:#0c0f12!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.13),0 22px 54px rgba(0,0,0,.6)!important}
+.btn.primary{background:linear-gradient(180deg,#f0c87d,#c08f3e);color:#1d1506}
+.t-callout .bc,.brcol{box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 3px 10px rgba(0,0,0,.25)}
+.brcol{background:#22272e}
+#hypSplit{background:#22272e;border-color:#0c0f12;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+#hypBot{background:#171b20;--bg2:#20252c;--bg3:#2a3038;--b1:#0d1014;--b2:#3b434e}
+.hb-head{background:linear-gradient(180deg,#2b313a,#22272e);border-color:#0c0f12}
+.hb-btn,.hb-head select{background:var(--key);border-color:transparent;box-shadow:var(--lift)}
+.hb-btn:hover{border-color:transparent;filter:brightness(1.14)}
+.hb-seg{border:0;background:#12151a;box-shadow:var(--sunk);padding:2px;gap:2px;border-radius:8px}
+.hb-seg button{background:none;border-radius:6px}
+.hb-seg button.on,.hb-btn.pri{background:linear-gradient(180deg,#f0c87d,#dcae5c 45%,#c08f3e);color:#1d1506;font-weight:700}
+.hb-d{background:#20252c;border-color:#0c0f12}.hb-d.on{background:rgba(220,174,92,.2);border-color:#dcae5c}
+.hb-days,.hb-days .lb{background:#171b20}.hb-days{border-color:#0c0f12}
+.hb-cur b{color:#dcae5c;font-family:inherit}
+.hb-card{background:linear-gradient(180deg,#2b313a,#1f242b);border-color:#0c0f12;box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 6px 16px rgba(0,0,0,.35)}
+#hypBot .treplay-canvas-hdr{background:none;border:0}
+#hypBot .treplay-canvas-wrap{background:none;border-radius:0}
+#hypBot .treplay-canvas-body{border-radius:7px;overflow:hidden;box-shadow:0 1px 0 rgba(255,255,255,.08)}
+#hypBot .zoom-btn{background:var(--key);border-color:transparent;box-shadow:var(--lift)}
 </style>
 
 <div id="hypTop">
@@ -2387,9 +2550,11 @@ body.hsplit,body.hsplit *{cursor:row-resize!important;user-select:none!important
   <div id="plist"></div>
   <div class="sfoot">
     <button class="sbtn" id="newPage">＋ 新增頁面</button>
+    <button class="sbtn" id="newFolder">📁 新增資料夾</button>
     <button class="sbtn" id="oldImport" hidden>🗂️ 匯入舊畫布資料</button>
   </div>
 </aside>
+<div id="sideGrip" title="拖曳調整左側寬度（雙擊＝回到預設）"></div>
 
 <div id="main">
   <header class="top">
@@ -2426,6 +2591,7 @@ body.hsplit,body.hsplit *{cursor:row-resize!important;user-select:none!important
 <div class="pop" id="bmenu" hidden></div>
 <div class="pop" id="emoji" hidden></div>
 <div class="pop" id="newMenu" hidden></div>
+<div class="pop" id="sideMenu" hidden></div>
 <div class="pop" id="fmt" hidden>
   <button data-f="bold" title="粗體 (Ctrl+B)"><b>B</b></button>
   <button data-f="italic" title="斜體 (Ctrl+I)"><i>i</i></button>
@@ -2648,6 +2814,21 @@ function tpl(kind){
   return mkPage({blocks:[B('p')]});
 }
 
+/* 左側的資料夾與順序：
+   db.folders：[{id,name,icon,parent,closed,so}]；頁面用 p.fid 記在哪個資料夾、p.so 記順序（同一層裡資料夾和頁面一起排）。
+   db.pages 會照左側從上到下的順序排好，🗂 分類 的策略資料夾也就跟著同樣的順序 */
+function sideKids(d,fid){return [...d.folders.filter(f=>f.parent===fid).map(x=>({f:x,o:x})),...d.pages.filter(p=>p.fid===fid).map(x=>({p:x,o:x}))].sort((a,b)=>a.o.so-b.o.so)}
+function fixSide(d){
+  const seen=new Set();
+  d.folders=(Array.isArray(d.folders)?d.folders:[]).filter(f=>f&&f.id&&!seen.has(f.id)&&seen.add(f.id));
+  const by=new Map(d.folders.map(f=>[f.id,f]));
+  d.folders.forEach(f=>{f.name=String(f.name||'').trim()||'未命名資料夾';f.icon=String(f.icon||'').slice(0,16);if(!by.has(f.parent))f.parent='';if(!Number.isFinite(f.so))f.so=1e9});
+  d.folders.forEach(f=>{let x=f,n=0;while(x&&x.parent&&n++<=d.folders.length)x=by.get(x.parent);if(n>d.folders.length)f.parent=''});
+  const last={};
+  d.pages.forEach(p=>{if(!by.has(p.fid))p.fid='';if(!Number.isFinite(p.so))p.so=(last[p.fid]??-1)+1e-4;last[p.fid]=p.so});
+  const out=[];(function walk(fid){sideKids(d,fid).forEach((k,i)=>{k.o.so=i;if(k.f)walk(k.f.id);else out.push(k.p)})})('');
+  d.pages=out;return d;
+}
 function norm(d){
   d=d&&typeof d==='object'?d:{};
   d.pages=(Array.isArray(d.pages)?d.pages:[]).filter(p=>p&&typeof p==='object').map(p=>{
@@ -2666,6 +2847,7 @@ function norm(d){
     return q});
   if(!d.pages.length)d.pages=[mkPage({blocks:[mkB('p')]})];
   if(!d.pages.some(p=>p.id===d.currentId))d.currentId=d.pages[0].id;
+  fixSide(d);
   d.tags=(Array.isArray(d.tags)?d.tags:TAG_DEF.map(([t,c,g])=>({t,c,g}))).filter(x=>x&&String(x.t||'').trim()).map(x=>({t:String(x.t).trim().slice(0,20),c:CK.has(x.c)?x.c:'gray',g:String(x.g||'自訂').slice(0,12)}));
   d.tagAuto=d.tagAuto!==false;
   if(!VIEWS.some(v=>v[0]===d.forkView))d.forkView='side';
@@ -2729,10 +2911,26 @@ function blockHTML(b,ctx){
   const bg=b.bg!==undefined?b.bg:(b.type==='callout'?'gray':'');
   return `<div class="blk t-${b.type}${b.color?' tc-'+b.color:''}${b.type==='todo'&&b.checked?' done':''}${ctx.hidden?' hid':''}${bsel.has(b.id)?' bsel':''}" data-id="${b.id}" style="--ind:${ind}">${gut}<div class="bc${bg?' bg-'+bg:''}">${pre}<div class="tx" contenteditable="true" spellcheck="false" data-ph="${esc(PH[b.type])}">${b.html||''}</div>${post}</div></div>`;
 }
+let sideRen=false,sideSeen=null;
+const folderBy=id=>db.folders.find(f=>f.id===id);
+const folderPath=id=>{const a=[];let f=folderBy(id);while(f){a.unshift(f.name);f=folderBy(f.parent)}return a.join(' / ')};
+function pageRow(p,dep,path){return `<div class="pi${p.id===db.currentId?' on':''}" data-pg="${p.id}" style="--d:${dep}"><span class="pic">${esc(p.icon||'📄')}</span><span class="pt" title="${esc(p.title||'未命名')}">${esc(p.title||'未命名')}</span>${path?`<span class="path">${esc(path)}</span>`:''}<button class="pbtn" data-pmenu title="移動、重新命名…" aria-label="頁面選單">⋯</button><button class="pdel" data-pdel="${p.id}" title="刪除頁面" aria-label="刪除頁面">×</button></div>`}
+function pagesIn(fid){return sideKids(db,fid).reduce((n,k)=>n+(k.f?pagesIn(k.f.id):1),0)}
+function sideTree(fid,dep){
+  return sideKids(db,fid).map(k=>{
+    if(k.p)return pageRow(k.p,dep);
+    const f=k.f,open=!f.closed;
+    return `<div class="pi fd${open?' open':''}" data-fd="${f.id}" style="--d:${dep}"><span class="car">▶</span><span class="pic">${esc(f.icon||'📁')}</span><span class="pt" title="${esc(f.name)}">${esc(f.name)}</span><span class="cnt">${pagesIn(f.id)||''}</span><button class="pbtn" data-fadd title="在這個資料夾裡新增" aria-label="在這個資料夾裡新增">＋</button><button class="pbtn" data-fmenu title="重新命名、移動、刪除…" aria-label="資料夾選單">⋯</button></div>`
+      +(open?(sideTree(f.id,dep+1)||`<div class="pnone" data-fnone="${f.id}" style="--d:${dep+1}">空的，點這裡新增內容</div>`):'')}).join('');
+}
 function renderSide(){
+  if(sideRen||document.body.classList.contains('sdrag'))return;
+  fixSide(db);
+  /* 換到別頁時，把它外面的資料夾打開 */
+  if(sideSeen!==db.currentId){sideSeen=db.currentId;let f=folderBy(cur().fid);while(f){f.closed=false;f=folderBy(f.parent)}}
   const q=($('search').value||'').trim().toLowerCase();
-  const hit=p=>!q||(p.title||'').toLowerCase().includes(q)||p.blocks.some(b=>plain(b.html).toLowerCase().includes(q));
-  $('plist').innerHTML=db.pages.filter(hit).map(p=>`<div class="pi${p.id===db.currentId?' on':''}" data-pg="${p.id}"><span class="pic">${esc(p.icon||'📄')}</span><span class="pt">${esc(p.title||'未命名')}</span><button class="pdel" data-pdel="${p.id}" title="刪除頁面" aria-label="刪除頁面">×</button></div>`).join('')||'<div class="pempty">找不到符合的頁面</div>';
+  const hit=p=>(p.title||'').toLowerCase().includes(q)||folderPath(p.fid).toLowerCase().includes(q)||p.blocks.some(b=>plain(b.html).toLowerCase().includes(q));
+  $('plist').innerHTML=q?(db.pages.filter(hit).map(p=>pageRow(p,0,folderPath(p.fid))).join('')||'<div class="pempty">找不到符合的頁面</div>'):sideTree('',0);
   try{$('oldImport').hidden=!localStorage.getItem(OLDKEY)||!!db.importedCanvas}catch(e){}
 }
 function renderHead(){
@@ -3103,7 +3301,7 @@ $('emoji').addEventListener('click',e=>{
 });
 $('emoji').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='emIn'){e.preventDefault();$('emoji').querySelector('[data-emok]').click()}});
 
-function closeMenus(){['bmenu','emoji','newMenu','tgPop'].forEach(x=>$(x).hidden=true);document.querySelectorAll('.blk.menu').forEach(x=>x.classList.remove('menu'));bmId=null;emoCb=null}
+function closeMenus(){['bmenu','emoji','newMenu','sideMenu','tgPop'].forEach(x=>$(x).hidden=true);document.querySelectorAll('.blk.menu').forEach(x=>x.classList.remove('menu'));bmId=null;emoCb=null}
 document.addEventListener('pointerdown',e=>{
   if(!e.target.closest('.pop,[data-hd],[data-emo],#picon,#addIcon,#newPage'))closeMenus();
   if(slash&&!e.target.closest('#slash')&&!(txOf(slash.id)?.contains(e.target)))closeSlash();
@@ -3156,6 +3354,7 @@ $('addIcon').onclick=e=>pickIcon(e.currentTarget);
 /* ================= 頁面清單 ================= */
 $('plist').addEventListener('click',e=>{
   const d=e.target.closest('[data-pdel]');if(d){delPage(d.dataset.pdel);return}
+  if(sideClick(e))return;
   const it=e.target.closest('[data-pg]');if(!it)return;db.currentId=it.dataset.pg;saveSoon();closeSlash();render();$('scroll').scrollTop=0;document.body.classList.remove('sideopen');
 });
 $('search').addEventListener('input',renderSide);
@@ -3166,21 +3365,141 @@ function delPage(id){
   saveSoon();render();
   toast(`已刪除「${p.title||'未命名'}」`,()=>{db.pages=JSON.parse(snapP);db.currentId=snapC;saveSoon();render()});
 }
-$('newPage').onclick=e=>{
-  closeMenus();const m=$('newMenu');
-  m.innerHTML=`<div class="mh">新增頁面</div>
+let npFid=null;
+$('newPage').onclick=e=>openNewMenu(e.currentTarget,null);
+/* fid＝null：加在目前這頁的下面；有給 fid：加在那個資料夾裡 */
+function openNewMenu(anchor,fid){
+  closeMenus();npFid=fid;const m=$('newMenu'),into=folderBy(fid??cur().fid);
+  m.innerHTML=`<div class="mh">${into?`新增到「${esc(into.name)}」`:'新增頁面'}</div>
   <button type="button" data-np="daily"><span style="font-size:20px">📒</span><span>每日交易日誌<small>盤前計畫・盤中觀察・整理・驗證・復盤</small></span></button>
   <button type="button" data-np="strat"><span style="font-size:20px">🎯</span><span>策略<small>走圖 SOP・風控・驗證紀錄</small></span></button>
   <button type="button" data-np="scn"><span style="font-size:20px">🧭</span><span>情境走勢<small>步驟編號・重點注意備註・成功失敗</small></span></button>
-  <button type="button" data-np="blank"><span style="font-size:20px">📄</span><span>空白頁面<small>從頭開始寫</small></span></button>`;
-  m.hidden=false;const r=e.currentTarget.getBoundingClientRect();m.style.left=(r.left+4)+'px';m.style.top=Math.max(8,r.top-m.offsetHeight-6)+'px';
-};
+  <button type="button" data-np="blank"><span style="font-size:20px">📄</span><span>空白頁面<small>從頭開始寫</small></span></button>
+  ${fid?'<button type="button" data-np="folder"><span style="font-size:20px">📁</span><span>子資料夾<small>資料夾裡再分類</small></span></button>':''}`;
+  m.hidden=false;const r=anchor.getBoundingClientRect(),h=m.offsetHeight;m.style.left=clamp(r.left+4,8,Math.max(8,innerWidth-m.offsetWidth-8))+'px';
+  m.style.top=(r.bottom+h+4<innerHeight-8?r.bottom+4:Math.max(8,r.top-h-6))+'px';
+}
 $('newMenu').addEventListener('click',e=>{
   const t=e.target.closest('[data-np]');if(!t)return;closeMenus();
-  const p=tpl(t.dataset.np),i=db.pages.findIndex(x=>x.id===db.currentId);db.pages.splice(i+1,0,p);db.currentId=p.id;saveSoon();render();
+  if(t.dataset.np==='folder'){newFolder(npFid||'');return}
+  const p=tpl(t.dataset.np),i=db.pages.findIndex(x=>x.id===db.currentId);
+  if($('search').value)$('search').value='';
+  if(npFid!=null){p.fid=npFid;p.so=1e9}else{p.fid=cur().fid;p.so=cur().so+.5}
+  db.pages.splice(i+1,0,p);db.currentId=p.id;saveSoon();render();
   $('scroll').scrollTop=0;document.body.classList.remove('sideopen');
   if(t.dataset.np==='blank')setTimeout(()=>$('ptitle').focus(),20);
 });
+/* ---------- 資料夾：新增、改名、移動、刪除 ---------- */
+$('newFolder').onclick=()=>newFolder('');
+function newFolder(parent){
+  if($('search').value)$('search').value='';
+  const f={id:uid(),name:'新資料夾',icon:'',parent,closed:false,so:1e9};db.folders.push(f);
+  let u=folderBy(parent);while(u){u.closed=false;u=folderBy(u.parent)}
+  saveSoon();renderSide();renameRow('fd',f.id);
+}
+const sideRow=(k,id)=>$('plist').querySelector(`[data-${k}="${id}"]`);
+function renameRow(k,id){
+  const row=sideRow(k,id),o=k==='fd'?folderBy(id):db.pages.find(p=>p.id===id);if(!row||!o)return;
+  row.scrollIntoView({block:'nearest'});
+  const inp=document.createElement('input');inp.className='ren';inp.maxLength=80;inp.value=k==='fd'?o.name:o.title;
+  row.querySelector('.pt').replaceWith(inp);sideRen=true;inp.focus();inp.select();
+  let done=false;const end=ok=>{if(done)return;done=true;sideRen=false;const v=inp.value.trim();
+    if(ok&&(k==='fd'?v&&v!==o.name:v!==o.title)){if(k==='fd')o.name=v;else{o.title=v;o.updatedAt=now()}saveSoon()}
+    if(k==='pg')render();else renderSide()};
+  inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.isComposing||e.keyCode===229)return;if(e.key==='Enter'){e.preventDefault();end(true)}if(e.key==='Escape'){e.preventDefault();end(false)}});
+  inp.addEventListener('blur',()=>end(true));
+}
+const inFolder=(id,anc)=>{let f=folderBy(id);while(f){if(f.id===anc)return true;f=folderBy(f.parent)}return false};
+/* 把 o（頁面或資料夾）放到 fid 裡，排在 at 的前面／後面；沒給 at＝放最後 */
+function placeItem(o,isF,fid,at,after){
+  if(isF&&inFolder(fid,o.id))return false;
+  if(isF)o.parent=fid;else o.fid=fid;
+  o.so=at?at.so+(after?.5:-.5):1e9;fixSide(db);saveSoon();renderSide();return true;
+}
+function delFolder(id){
+  const f=folderBy(id);if(!f)return;
+  const snapF=JSON.stringify(db.folders),snapP=db.pages.map(p=>[p.id,p.fid,p.so]),K=sideKids(db,id);
+  K.forEach((k,i)=>{if(k.f)k.f.parent=f.parent;else k.p.fid=f.parent;k.o.so=f.so+(i+1)/(K.length+1)*.9});
+  db.folders=db.folders.filter(x=>x!==f);saveSoon();renderSide();
+  toast(`已刪除資料夾「${f.name}」${K.length?'，裡面的內容移到外面了':''}`,()=>{db.folders=JSON.parse(snapF);snapP.forEach(([i,a,b])=>{const p=db.pages.find(x=>x.id===i);if(p){p.fid=a;p.so=b}});saveSoon();renderSide()});
+}
+let smT=null;
+function openSideMenu(k,id,x,y){
+  closeMenus();const isF=k==='fd',o=isF?folderBy(id):db.pages.find(p=>p.id===id);if(!o)return;smT={k,id};
+  const at=isF?o.parent:o.fid,K=sideKids(db,at),i=K.findIndex(z=>z.o===o),m=$('sideMenu');
+  const list=[];(function walk(p,dep){sideKids(db,p).forEach(z=>{if(z.f&&z.f!==(isF?o:null)){list.push([z.f,dep]);walk(z.f.id,dep+1)}})})('',0);
+  const s=!!$('search').value.trim();
+  m.innerHTML=(isF?`<button data-sm="add">＋ 在裡面新增…</button><button data-sm="icon">😀 更換圖示</button>`:'')
+    +`<button data-sm="ren">✎ 重新命名</button>${s?'':`<button data-sm="up" ${i<=0?'disabled':''}>↑ 上移</button><button data-sm="down" ${i>=K.length-1?'disabled':''}>↓ 下移</button>`}
+    <hr><div class="mh">移到</div><button data-smto="" ${at===''?'disabled':''}>最外層</button>${list.map(([f,d])=>`<button data-smto="${f.id}" ${f.id===at?'disabled':''} style="padding-left:${8+d*14}px">${esc(f.icon||'📁')} ${esc(f.name)}</button>`).join('')}
+    <hr><button class="danger" data-sm="del">🗑 ${isF?'刪除資料夾（內容會保留）':'刪除頁面'}</button>`;
+  m.hidden=false;m.style.left=clamp(x,8,Math.max(8,innerWidth-m.offsetWidth-8))+'px';m.style.top=clamp(y,8,Math.max(8,innerHeight-m.offsetHeight-8))+'px';
+}
+$('sideMenu').addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t||!smT)return;const {k,id}=smT,isF=k==='fd',o=isF?folderBy(id):db.pages.find(p=>p.id===id),a=t.dataset.sm;
+  const row=sideRow(k,id);closeMenus();if(!o)return;
+  if(t.dataset.smto!==undefined){const f=folderBy(t.dataset.smto);let u=f;while(u){u.closed=false;u=folderBy(u.parent)}placeItem(o,isF,t.dataset.smto);toast(`已移到${f?`「${f.name}」`:'最外層'}`);return}
+  if(a==='add'&&row)openNewMenu(row,id);
+  if(a==='icon'&&row)openEmoji(row,em=>{o.icon=em;saveSoon();renderSide()},true);
+  if(a==='ren')renameRow(k,id);
+  if(a==='del')isF?delFolder(id):delPage(id);
+  if(a==='up'||a==='down'){const at=isF?o.parent:o.fid,K=sideKids(db,at),z=K[K.findIndex(q=>q.o===o)+(a==='up'?-1:1)];if(z)placeItem(o,isF,at,z.o,a==='down')}
+});
+const rowOf=el=>{const r=el.closest&&el.closest('#plist .pi');return r?(r.dataset.fd?{r,k:'fd',id:r.dataset.fd}:{r,k:'pg',id:r.dataset.pg}):null};
+$('plist').addEventListener('contextmenu',e=>{const w=rowOf(e.target);if(!w||e.target.closest('input'))return;e.preventDefault();openSideMenu(w.k,w.id,e.clientX,e.clientY)});
+/* 回傳 true＝這次點擊已經處理完，不用再切換頁面 */
+function sideClick(e){
+  if(sdSkip||e.target.closest('input.ren'))return true;
+  const n=e.target.closest('[data-fnone]');if(n){openNewMenu(n,n.dataset.fnone);return true}
+  const w=rowOf(e.target);if(!w)return true;
+  const mb=e.target.closest('[data-fmenu],[data-pmenu]');if(mb){const r=mb.getBoundingClientRect();openSideMenu(w.k,w.id,r.left,r.bottom+4);return true}
+  if(e.target.closest('[data-fadd]')){openNewMenu(e.target.closest('[data-fadd]'),w.id);return true}
+  if(e.detail===2){if(w.k==='fd'){const f=folderBy(w.id);f.closed=!f.closed;renderSide()}renameRow(w.k,w.id);return true}
+  if(w.k==='fd'){if(e.detail<2){const f=folderBy(w.id);f.closed=!f.closed;saveSoon();renderSide()}return true}
+  return false;
+}
+/* ---------- 拖曳：調整順序、放進資料夾 ---------- */
+let sdSkip=false;
+$('plist').addEventListener('pointerdown',e=>{
+  const w=rowOf(e.target);
+  if(!w||e.button||e.pointerType==='touch'||e.target.closest('button,input')||$('search').value.trim()||sideRen)return;
+  const isF=w.k==='fd',o=isF?folderBy(w.id):db.pages.find(p=>p.id===w.id),L=$('plist'),x0=e.clientX,y0=e.clientY;
+  let on=false,g=null,to=null,px=x0,py=y0,hov=null,hovT=null,tick=null;
+  const wipe=()=>{L.classList.remove('dropEnd');L.querySelectorAll('.dropB,.dropA,.dropIn').forEach(x=>x.classList.remove('dropB','dropA','dropIn'))};
+  const aim=()=>{
+    wipe();to=null;const b=L.getBoundingClientRect();if(px<b.left||px>b.right||py<b.top-20||py>b.bottom+20)return;
+    const el=document.elementFromPoint(px,clamp(py,b.top+1,b.bottom-1)),n=el&&el.closest('[data-fnone]');
+    if(n){if(!isF||!inFolder(n.dataset.fnone,o.id)){to=[n.dataset.fnone];n.classList.add('dropIn')}return}
+    const t=el&&rowOf(el);
+    if(!t){if(el&&el.closest('#plist')){to=[''];L.classList.add('dropEnd')}return}
+    if(t.id===w.id)return;
+    const r=t.r.getBoundingClientRect(),f=(py-r.top)/r.height,q=t.k==='fd'?folderBy(t.id):db.pages.find(p=>p.id===t.id),par=t.k==='fd'?q.parent:q.fid;
+    if(isF&&(inFolder(par,o.id)||t.k==='fd'&&inFolder(t.id,o.id)))return;
+    if(t.k==='fd'&&f>.28&&(f<.72||!q.closed)){to=[q.id];t.r.classList.add('dropIn');
+      if(q.closed&&hov!==q.id){clearTimeout(hovT);hov=q.id;hovT=setTimeout(()=>{if(on&&hov===q.id){q.closed=false;redraw()}},650)}return}
+    clearTimeout(hovT);hov=null;const af=f>.5;to=[par,q,af];t.r.classList.add(af?'dropA':'dropB')};
+  const redraw=()=>{document.body.classList.remove('sdrag');renderSide();document.body.classList.add('sdrag');sideRow(w.k,w.id)?.classList.add('moving');aim()};
+  const mv=ev=>{px=ev.clientX;py=ev.clientY;
+    if(!on){if(Math.hypot(px-x0,py-y0)<6)return;on=true;closeMenus();document.body.classList.add('sdrag');sideRow(w.k,w.id)?.classList.add('moving');
+      g=document.createElement('div');g.id='sideGhost';g.textContent=isF?`${o.icon||'📁'} ${o.name}`:`${o.icon||'📄'} ${o.title||'未命名'}`;document.body.appendChild(g);
+      tick=setInterval(()=>{const b=L.getBoundingClientRect(),v=py<b.top+24?-8:py>b.bottom-24?8:0;if(v){const y=L.scrollTop;L.scrollTop+=v;if(L.scrollTop!==y)aim()}},30)}
+    g.style.left=px+12+'px';g.style.top=py+8+'px';aim()};
+  const fin=ok=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',no);removeEventListener('keydown',key,true);clearTimeout(hovT);clearInterval(tick);
+    if(!on)return;on=false;g.remove();document.body.classList.remove('sdrag');wipe();sdSkip=true;setTimeout(()=>sdSkip=false,0);
+    if(ok&&to){const f=folderBy(to[0]);if(f&&!to[1])f.closed=false;placeItem(o,isF,...to)}else renderSide()};
+  const up=()=>fin(true),no=()=>fin(false),key=ev=>{if(ev.key==='Escape'&&on){ev.preventDefault();ev.stopPropagation();fin(false)}};
+  addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',no);addEventListener('keydown',key,true);
+});
+/* ---------- 左側寬度 ---------- */
+(function(){const g=$('sideGrip'),R=document.documentElement.style,lim=v=>clamp(Math.round(v),180,Math.max(180,Math.min(640,innerWidth*.6)));
+  try{const v=+localStorage.getItem('hyp_side_w');if(v)R.setProperty('--side-w',lim(v)+'px')}catch(e){}
+  g.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();const x0=e.clientX,w0=$('side').getBoundingClientRect().width;let v=w0;
+    g.classList.add('drag');document.body.classList.add('wsplit');
+    const mv=ev=>{v=lim(w0+ev.clientX-x0);R.setProperty('--side-w',v+'px')};
+    const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);g.classList.remove('drag');document.body.classList.remove('wsplit');if(v!==w0)try{localStorage.setItem('hyp_side_w',String(v))}catch(e){}};
+    addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)});
+  g.addEventListener('dblclick',()=>{R.removeProperty('--side-w');try{localStorage.removeItem('hyp_side_w')}catch(e){}});
+})();
 /* 側欄：電腦上可以整個往左收起來（記住狀態），手機上維持滑出 */
 const UIK='nq-notes-ui',desk=()=>matchMedia('(min-width:861px)').matches;
 function setSideCol(v){document.body.classList.toggle('sidecol',v);try{localStorage.setItem(UIK,JSON.stringify({sidecol:v}))}catch(e){}}
@@ -3844,6 +4163,20 @@ let zoomLevel={'1k':0.8,'5k':1,'15k':1,'60k':1,'ndx':1}; // multiplier: >1 = mor
 let maConfig=[{p:5,c:'#f97316',on:true},{p:10,c:'#00bfff',on:true},{p:20,c:'#ff69b4',on:true},{p:60,c:'#ffff00',on:true},{p:240,c:'#ffffff',on:true}];
 const PALETTE=['#ef4444','#fb923c','#f5c842','#22c55e','#14b8a6','#38bdf8','#3b82f6','#a78bfa','#ec4899','#ffffff','#fca5a5','#fdba74','#fde68a','#86efac','#99f6e4','#7dd3fc','#93c5fd','#c4b5fd','#f9a8d4','#94a3b8'];
 const TF_ORDER=['1k','5k','15k','60k'];
+// ===== 每個格局各自決定要不要顯示某條均線／某個指標 =====
+//   tfOff：{'ma:0':['60k'], 'ind:sessBox':['1k']} ＝ 這個項目「不要」出現在哪些格局；沒寫＝全部格局都顯示
+//   原本的總開關（maConfig[i].on、indicatorOn[id]）照舊：總開關關掉＝所有格局都不顯示，再打開會回到各格局原本的選擇
+let tfOff={};
+function tfvLoad(){
+  try{ const o=JSON.parse(localStorage.getItem('nqTfOff')||'{}'); tfOff=(o&&typeof o==='object'&&!Array.isArray(o))?o:{}; }catch(e){ tfOff={}; }
+  Object.keys(tfOff).forEach(k=>{ if(!Array.isArray(tfOff[k])) delete tfOff[k]; });
+  try{ const a=JSON.parse(localStorage.getItem('nqMaOn')||'null'); if(Array.isArray(a)) maConfig.forEach((m,i)=>{ if(typeof a[i]==='boolean') m.on=a[i]; }); }catch(e){}
+}
+function tfvSave(){ try{ localStorage.setItem('nqTfOff', JSON.stringify(tfOff)); }catch(e){} maSaveOn(); }
+function maSaveOn(){ try{ localStorage.setItem('nqMaOn', JSON.stringify(maConfig.map(m=>!!m.on))); }catch(e){} }
+function tfvAllowed(key,tf){ const a=tfOff[key]; return !(a && a.includes(tf)); }
+function maShown(i,tf){ const m=maConfig[i]; return !!(m && m.on && tfvAllowed('ma:'+i,tf)); }
+tfvLoad();
 const TF_LABELS=MKT.tfLabels;
 const TF_STEP=MKT.tfStep;
 const TF_UNIT={'5k':5,'15k':15,'60k':60};
@@ -4259,7 +4592,7 @@ function toggleViewMode(){
   viewMode=!viewMode;
   document.body.classList.toggle('view-mode', viewMode);
   const b=document.getElementById('btnViewMode');
-  if(b){ b.textContent='👁 觀看：'+(viewMode?'開':'關'); b.style.color=viewMode?'#38bdf8':''; b.style.fontWeight=viewMode?'700':''; b.style.borderColor=viewMode?'#38bdf8':''; }
+  if(b){ b.textContent='觀看：'+(viewMode?'開':'關'); b.style.color=viewMode?'#38bdf8':''; b.style.fontWeight=viewMode?'700':''; b.style.borderColor=viewMode?'#38bdf8':''; }
   if(viewMode && tradeSystemOn && typeof toggleTradeSystem==='function') toggleTradeSystem();   // 看得到未來，模擬單先關掉
   if(currentDay) loadDay(currentDay);
 }
@@ -4413,6 +4746,10 @@ function drawZonesTop(ctx, L){
   ctx.restore();
 }
 
+function chartBg(ctx,W,H,ax){
+  const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#10141a'); g.addColorStop(.55,'#0a0d11'); g.addColorStop(1,'#080a0d'); ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='rgba(255,255,255,.022)'; ctx.fillRect(W-ax,0,ax,H); ctx.fillStyle='rgba(255,255,255,.07)'; ctx.fillRect(W-ax,0,1,H);
+}
 function drawChart(id,bars,cursor,timeStep,pan){
   const cv=document.getElementById(id);
   if(!cv||!bars.length) return;
@@ -4424,7 +4761,7 @@ function drawChart(id,bars,cursor,timeStep,pan){
   const W=wrap.clientWidth||200,H=wrap.clientHeight||200;
   cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';
   const ctx=cv.getContext('2d');ctx.scale(dpr,dpr);
-  ctx.fillStyle='#000000';ctx.fillRect(0,0,W,H);
+  chartBg(ctx,W,H,XH_AXIS_W);
   const vis=bars.slice(0,cursor+1);
   if(!vis.length) return;
   const P={t:10,r:XH_AXIS_W,b:22,l:2};
@@ -4547,7 +4884,7 @@ function drawChart(id,bars,cursor,timeStep,pan){
   // MA (4 lines, with on/off toggle)
   const mk=['m5','m10','m20','m60','m240'];
   maConfig.forEach((ma,mi)=>{
-    if(!ma.on) return;
+    if(!maShown(mi,tfKey)) return;
     ctx.strokeStyle=ma.c;ctx.lineWidth=mi>=3?2:1.5;ctx.beginPath();
     let st=false;
     view.forEach((b,i)=>{
@@ -5104,6 +5441,9 @@ function buildCfgRow(){
       <input type="checkbox" class="ma-chk" ${ma.on?'checked':''} data-idx="${i}" style="width:12px;height:12px;cursor:pointer;accent-color:${ma.c}">
       <div class="sw" style="background:${ma.c}" data-idx="${i}"></div>
       <input class="cinp" type="number" value="${ma.p}" min="1" data-idx="${i}">`;
+    { const hid=(tfOff['ma:'+i]||[]).length, ck=d.querySelector('.ma-chk');
+      ck.indeterminate=ma.on && hid>0;   // 只有部分格局顯示
+      ck.title=!ma.on?'顯示這條均線':hid?'只在這些格局顯示：'+TF_ORDER.filter(t=>maShown(i,t)).map(tfDisp).join('、'):'所有格局都顯示'; }
     d.querySelector('.ma-chk').addEventListener('change',function(){
       maConfig[+this.dataset.idx].on=this.checked;
       d.style.opacity=this.checked?'1':'0.4';
@@ -5121,6 +5461,11 @@ function buildCfgRow(){
   allBtn.style.cssText='margin-top:6px;width:100%;font-size:12px;padding:3px 6px;cursor:pointer;border:1px solid rgba(255,255,255,0.25);border-radius:4px;background:rgba(255,255,255,0.06);color:#d0d0e0;';
   allBtn.addEventListener('click', toggleAllMa);
   row.appendChild(allBtn);
+  const tfBtn=document.createElement('button');
+  tfBtn.className='tfv-trigger'; tfBtn.textContent='各格局'; tfBtn.title='決定每個格局各自要顯示哪些均線、指標';
+  tfBtn.style.cssText=allBtn.style.cssText+'margin-top:0;';
+  tfBtn.addEventListener('click',()=>tfvOpen(tfBtn,null));
+  row.appendChild(tfBtn);
 }
 
 // 全部均線 隱藏/顯示 總開關
@@ -5182,6 +5527,7 @@ document.addEventListener('click',e=>{
   if(cp.classList.contains('show')&&!cp.contains(e.target)&&!e.target.classList.contains('sw'))closeCP();
 });
 function rebuildMaBars(){
+  maSaveOn();
   document.querySelectorAll('.mabar').forEach(bar=>{
     bar.innerHTML=maConfig.map(ma=>
       `<div class="matag" style="opacity:${ma.on?1:0.3}"><div class="maln" style="background:${ma.c}"></div>MA${ma.p}</div>`
@@ -5204,6 +5550,7 @@ function nqPanelInner(tf){
           </span>
           <span class="chdr-time-item"><span class="chdr-time-lbl">時間</span><span class="chdr-time-val" id="ktimeVal_${tf}">—</span></span>
           <span class="zoom-grp">
+          <button class="zoom-btn tfv-trigger tfv-btn" data-tfv="${tf}" onclick="tfvOpen(this,'${tf}')" title="這個格局要顯示哪些均線、指標">顯示</button>
           <button class="zoom-btn" onclick="zoomTF('${tf}',-1)" title="顯示更多K棒">小</button>
           <button class="zoom-btn" id="latest_${tf}" style="display:none;width:auto;padding:0 6px;" onclick="panToLatest()" title="所有格局回到目前播放位置（End 鍵）">⇥ 最新</button>
           <button class="zoom-btn" onclick="zoomTF('${tf}',1)" title="顯示較少K棒">大</button>
@@ -5254,6 +5601,7 @@ function buildUI(){
     attachEvents(document.getElementById('wrap_'+tf),tf);
     panOffset[tf]=panOffset[tf]||0;
   });
+  tfvMarkBtns();
 }
 // ↔ 格局之間的分隔線：上下排＝上下拉、左右排＝左右拉；比例依「打開的格局組合」記在這台電腦
 const TF_SPLIT_KEY='nqTfSplit';
@@ -6830,6 +7178,7 @@ DayChart.prototype.buildCanvases=function(){
           <span class="chdr-time-item"><span class="chdr-time-lbl">價</span><span class="chdr-time-val" id="${P}px_${tf}">—</span></span>
           <span class="chdr-time-item"><span class="chdr-time-lbl">時間</span><span class="chdr-time-val" id="${P}time_${tf}">—</span></span>
           <div class="treplay-canvas-zoom">
+            <button class="zoom-btn tfv-trigger tfv-btn" data-tfv="${tf}" title="這個格局要顯示哪些均線、指標">顯示</button>
             <button class="zoom-btn" data-z="out" title="顯示更多K棒">小</button>
             <button class="zoom-btn" data-z="in" title="顯示較少K棒">大</button>
             <button class="zoom-btn" data-z="all" title="顯示全天" style="width:auto;padding:0 6px;">全</button>
@@ -6848,8 +7197,10 @@ DayChart.prototype.buildCanvases=function(){
     body.parentElement.querySelectorAll('[data-z]').forEach(btn=>btn.onclick=()=>{
       const z=btn.dataset.z; if(z==='all') self.resetView(tf); else self.zoom(tf, z==='in'?1.4:1/1.4);
     });
+    body.parentElement.querySelectorAll('[data-tfv]').forEach(btn=>btn.onclick=()=>tfvOpen(btn,tf));
     self.attach(tf);
   });
+  tfvMarkBtns();
 };
 DayChart.prototype.render=function(tf){
   const P=this.o.prefix, canvas=this.$(P+'cv_'+tf);
@@ -6858,7 +7209,7 @@ DayChart.prototype.render=function(tf){
   const W=wrap.clientWidth, H=wrap.clientHeight; if(!W||!H) return;
   canvas.width=W*dpr; canvas.height=H*dpr; canvas.style.width=W+'px'; canvas.style.height=H+'px';
   const ctx=canvas.getContext('2d'); ctx.scale(dpr,dpr);
-  ctx.fillStyle='#000000'; ctx.fillRect(0,0,W,H);
+  chartBg(ctx,W,H,XH_AXIS_W);
   const bars=this.bars(tf), day=this.o.getDay();
   if(!bars.length){
     canvas._layout=null;
@@ -6947,7 +7298,7 @@ DayChart.prototype.render=function(tf){
   });
   const rmk=['m5','m10','m20','m60','m240'];
   maConfig.forEach((ma,mi)=>{
-    if(!ma.on) return;
+    if(!maShown(mi,tf)) return;
     ctx.strokeStyle=ma.c;ctx.lineWidth=mi>=3?1.8:1.2;ctx.beginPath(); let st=false;
     segment.forEach((b,i)=>{const vv=b[rmk[mi]]??null;if(vv==null) return; st?ctx.lineTo(X2(i),Y2(vv)):(ctx.moveTo(X2(i),Y2(vv)),st=true);});
     ctx.stroke();
@@ -7306,7 +7657,7 @@ function buildMktOverviewPage(){
           </div>
           <div style="display:flex;gap:6px;align-items:center;">
             <button class="day-btn tflay-btn" onclick="toggleTfLayout()" title="兩個格局上下排或左右排" style="font-size:11px;padding:0 9px;width:auto;height:26px;">${tfLayoutLabel()}</button>
-          <button class="day-btn ind-trigger" onclick="toggleIndicatorMenu(this)" title="開啟指標選單（設定和主畫面共用）" style="font-size:11px;padding:0 9px;width:auto;height:26px;">📐 指標</button>
+          <button class="day-btn ind-trigger" onclick="toggleIndicatorMenu(this)" title="開啟指標選單（設定和主畫面共用）" style="font-size:11px;padding:0 9px;width:auto;height:26px;">指標</button>
             <button class="day-btn mkov-cls-btn" id="mkovClsBtn" onclick="mkClsToggle()" title="把這天的行情（5K＋60K）分類存起來，可以在圖上畫區塊、寫筆記">🏷 分類這天行情</button>
             <div style="display:flex;gap:6px;" id="mkovTFButtons">
               ${TF_ORDER.map(tf=>`<div class="tresult-tab${mkovTFs.includes(tf)?' on':''}" data-tf="${tf}" onclick="toggleMkovTF('${tf}')" style="padding:5px 12px;font-size:11px;">${tfDisp(tf)}</div>`).join('')}
@@ -7764,7 +8115,7 @@ function buildCmpPage(){
           </div>
           <div style="display:flex;gap:6px;align-items:center;">
             <button class="day-btn tflay-btn" onclick="toggleTfLayout()" title="兩個格局上下排或左右排" style="font-size:11px;padding:0 9px;width:auto;height:26px;">${tfLayoutLabel()}</button>
-          <button class="day-btn ind-trigger" onclick="toggleIndicatorMenu(this)" style="font-size:11px;padding:0 9px;width:auto;height:26px;">📐 指標</button>
+          <button class="day-btn ind-trigger" onclick="toggleIndicatorMenu(this)" style="font-size:11px;padding:0 9px;width:auto;height:26px;">指標</button>
             <div style="display:flex;gap:6px;" id="cmpTFButtons">
               ${TF_ORDER.map(tf=>`<div class="tresult-tab${cmpTFs.includes(tf)?' on':''}" data-tf="${tf}" onclick="toggleCmpTF('${tf}')" style="padding:5px 12px;font-size:11px;">${tfDisp(tf)}</div>`).join('')}
             </div>
@@ -8026,7 +8377,7 @@ function buildReplayPage(){
           <div class="treplay-detail-hdr" id="treplayHdr">—</div>
           <div style="display:flex;gap:6px;align-items:center;">
           <button class="day-btn tflay-btn" onclick="toggleTfLayout()" title="兩個格局上下排或左右排" style="font-size:11px;padding:0 9px;width:auto;height:26px;">${tfLayoutLabel()}</button>
-          <button class="day-btn ind-trigger" id="btnIndicatorsReplay" onclick="toggleIndicatorMenu(this)" title="開啟指標選單（設定和主畫面共用）" style="font-size:11px;padding:0 9px;width:auto;height:26px;">📐 指標</button>
+          <button class="day-btn ind-trigger" id="btnIndicatorsReplay" onclick="toggleIndicatorMenu(this)" title="開啟指標選單（設定和主畫面共用）" style="font-size:11px;padding:0 9px;width:auto;height:26px;">指標</button>
           <div style="display:flex;gap:6px;" id="replayTFButtons">
             <div class="tresult-tab" id="rtf-1k" onclick="toggleReplayTF('1k')" style="padding:5px 12px;font-size:11px;">${tfDisp('1k')}</div>
             <div class="tresult-tab" id="rtf-5k" onclick="toggleReplayTF('5k')" style="padding:5px 12px;font-size:11px;">${tfDisp('5k')}</div>
@@ -8095,6 +8446,7 @@ function buildReplayCanvases(){
           </span>
           <span class="chdr-time-item"><span class="chdr-time-lbl">時間</span><span class="chdr-time-val" id="rktimeVal_${tf}">—</span></span>
           <div class="treplay-canvas-zoom">
+            <button class="zoom-btn tfv-trigger tfv-btn" data-tfv="${tf}" onclick="tfvOpen(this,'${tf}')" title="這個格局要顯示哪些均線、指標">顯示</button>
             <button class="zoom-btn" onclick="zoomReplayTF('${tf}',-1)" title="顯示更多K棒">小</button>
             <button class="zoom-btn" onclick="zoomReplayTF('${tf}',1)" title="顯示較少K棒">大</button>
           </div>
@@ -8107,6 +8459,7 @@ function buildReplayCanvases(){
     </div>
   `).join('');
   selectedReplayTFs.forEach(tf => attachReplayCrosshair(tf));
+  tfvMarkBtns();
 }
 
 function attachReplayCrosshair(tf){
@@ -8387,7 +8740,7 @@ function renderReplayChartOnCanvas(canvasId, t, tf){
 
   const rmk=['m5','m10','m20','m60','m240'];
   maConfig.forEach((ma,mi)=>{
-    if(!ma.on) return;
+    if(!maShown(mi,tf)) return;
     ctx.strokeStyle=ma.c;ctx.lineWidth=mi>=3?1.8:1.2;ctx.beginPath();
     let st=false;
     segment.forEach((b,i)=>{
@@ -11498,6 +11851,7 @@ function buildSmktCanvases(){
             <span class="chdr-price-val" id="spriceVal_${tf}">—</span>
           </span>
           <div class="treplay-canvas-zoom">
+            <button class="zoom-btn tfv-trigger tfv-btn" data-tfv="${tf}" onclick="tfvOpen(this,'${tf}')" title="這個格局要顯示哪些均線、指標">顯示</button>
             <button class="zoom-btn" onclick="zoomSmktTF('${tf}',-1)" title="顯示更多K棒">小</button>
             <button class="zoom-btn" onclick="zoomSmktTF('${tf}',1)" title="顯示較少K棒">大</button>
           </div>
@@ -11509,6 +11863,7 @@ function buildSmktCanvases(){
       </div>
     </div>`).join('');
   selectedSmktTFs.forEach(tf=>attachSmktCrosshair(tf));
+  tfvMarkBtns();
 }
 function renderSmktCharts(){
   if(!smktSelNote) return;
@@ -11585,7 +11940,7 @@ function renderSmktChartOnCanvas(canvasId, date, note, tf){
 
   const rmk=['m5','m10','m20','m60','m240'];
   maConfig.forEach((ma,mi)=>{
-    if(!ma.on) return;
+    if(!maShown(mi,tf)) return;
     ctx.strokeStyle=ma.c;ctx.lineWidth=mi>=3?1.8:1.2;ctx.beginPath();
     let st=false;
     segment.forEach((b,i)=>{
@@ -11775,7 +12130,7 @@ function indNow(L){
 function drawIndicators(ctx, L, tf, layer){
   if(!L || !L.view || !L.view.length) return;
   INDICATORS.forEach(ind=>{
-    if(!indicatorOn[ind.id]) return;
+    if(!indicatorOn[ind.id] || !tfvAllowed('ind:'+ind.id,tf)) return;
     const fn = layer==='top' ? ind.top : ind.back;
     if(!fn) return;
     try{ fn(ctx, L, tf); }catch(e){ console.warn('[指標] '+ind.name+' 繪製失敗', e); }
@@ -11785,7 +12140,7 @@ function drawIndicators(ctx, L, tf, layer){
 function updateIndicatorBtn(){
   const n=INDICATORS.filter(x=>indicatorOn[x.id]).length;
   document.querySelectorAll('.ind-trigger').forEach(b=>{
-    b.textContent = n ? ('📐 指標 ('+n+')') : '📐 指標';
+    b.textContent = n ? ('指標 ('+n+')') : '指標';
     b.classList.toggle('ind-on', n>0);
   });
 }
@@ -11803,6 +12158,7 @@ function rerenderMkovForIndicators(){
   const pc=document.getElementById('pageCmp');
   if(pc && pc.classList.contains('show')) cmpChart.renderAll();
   try{ if(typeof dclsOpen==='function' && dclsOpen()) dclsChart.renderAll(); }catch(e){}
+  tfvAfter();
 }
 function renderIndicatorMenu(){
   const pop=document.getElementById('indPopup');
@@ -11813,6 +12169,7 @@ function renderIndicatorMenu(){
     h+='<div class="ind-item'+(on?' on':'')+'">'
       +'<div class="ind-item-top"><span class="ind-item-name">'+escapeHtml(ind.name)+'</span>'
       +'<div class="trade-switch'+(on?' on':'')+'" onclick="toggleIndicator(\''+ind.id+'\')"><div class="trade-switch-knob"></div></div></div>'
+      +'<div class="ind-tfs"><span>顯示在</span>'+TF_ORDER.map(tf=>'<button class="'+(tfvShown('ind:'+ind.id,tf)?'on':'')+'" onclick="tfvToggle(\'ind:'+ind.id+'\',\''+tf+'\')">'+tfDisp(tf)+'</button>').join('')+'</div>'
       +'<div class="ind-item-desc">'+escapeHtml(ind.desc)+'</div>';
     (ind.opts||[]).forEach(o=>{
       if(o.type==='number'){
@@ -11829,7 +12186,7 @@ function renderIndicatorMenu(){
     if(nt) h+='<div class="ind-note">⚠ '+escapeHtml(nt)+'</div>';
     h+='</div>';
   });
-  h+='<div class="ind-popup-foot">可以同時開多個指標疊加顯示，會出現在所有 '+MKT.name+' 格局（'+['1k','5k','15k','60k'].map(tfDisp).join('／')+'）和 🎬 進場回顧</div>';
+  h+='<div class="ind-popup-foot">可以同時開多個指標疊加顯示；每個指標可以各自選要出現在哪些格局，🎬 進場回顧等畫面也會照這個設定</div>';
   pop.innerHTML=h;
 }
 function toggleIndicatorMenu(anchor){
@@ -11873,6 +12230,102 @@ document.addEventListener('click',e=>{
     pop.classList.remove('show');
 });
 setTimeout(updateIndicatorBtn,0);
+
+// ============================================================
+// ⚙ 各格局顯示設定：直的是均線／指標，橫的是格局，點格子＝這個格局要不要顯示
+//   每張圖標頭的「⚙ 顯示」、均線設定裡的「⚙ 各格局」都開同一張表（所有畫面共用）
+// ============================================================
+let tfvPop=null, tfvTf=null;
+function tfvItems(){
+  return maConfig.map((m,i)=>({key:'ma:'+i, name:'MA'+m.p, c:m.c})).concat(INDICATORS.map(x=>({key:'ind:'+x.id, name:x.name})));
+}
+function tfvOn(key){ return key.startsWith('ma:') ? !!(maConfig[+key.slice(3)]||{}).on : !!indicatorOn[key.slice(4)]; }
+function tfvShown(key,tf){ return tfvOn(key) && tfvAllowed(key,tf); }
+function tfvPut(key,tf,val){
+  const off=new Set(tfvOn(key) ? (tfOff[key]||[]) : TF_ORDER);   // 原本整個關著 → 只打開這個格局
+  if(val) off.delete(tf); else off.add(tf);
+  const none=TF_ORDER.every(t=>off.has(t));
+  if(none || !off.size) delete tfOff[key]; else tfOff[key]=TF_ORDER.filter(t=>off.has(t));
+  if(key.startsWith('ma:')) maConfig[+key.slice(3)].on=!none; else indicatorOn[key.slice(4)]=!none;
+}
+function tfvToggle(key,tf){ tfvPut(key,tf,!tfvShown(key,tf)); tfvCommit(); }
+function tfvRow(key){ const on=TF_ORDER.every(t=>tfvShown(key,t)); TF_ORDER.forEach(t=>tfvPut(key,t,!on)); tfvCommit(); }
+function tfvCol(tf,pre){ const L=tfvItems().filter(x=>x.key.startsWith(pre)), on=L.some(x=>tfvShown(x.key,tf)); L.forEach(x=>tfvPut(x.key,tf,!on)); tfvCommit(); }
+function tfvCommit(){
+  tfvSave(); saveIndicatorState(); tfvRefresh();
+}
+// 設定變了（自己改的，或從 ☁ 同步進來）→ 所有打開的畫面一起更新
+function tfvRefresh(){
+  buildCfgRow(); rebuildMaBars(); updateIndicatorBtn();
+  const ip=document.getElementById('indPopup');
+  if(ip && ip.classList.contains('show')){ const y=ip.scrollTop; renderIndicatorMenu(); ip.scrollTop=y; }
+  if(mode1kBars.length) renderAll();
+  try{ rerenderReplayForIndicators(); }catch(e){}
+  try{ dclsRenderMa(); }catch(e){}
+  rerenderMkovForIndicators();
+}
+function tfvAfter(){
+  try{ const w=document.getElementById('smktCanvasMulti'); if(w && w.offsetParent) renderSmktCharts(); }catch(e){}
+  try{ _hypCharts.forEach(r=>{ if(r.alive()) r.ch.renderAll(); }); }catch(e){}
+  tfvMarkBtns(); if(tfvPop) tfvRender();
+}
+function tfvDocs(){ const s=new Set([document]); try{ _hypCharts.forEach(r=>{ if(r.alive()) s.add(r.el.ownerDocument); }); }catch(e){} return [...s]; }
+// 這個格局有東西被單獨關掉 → 標頭按鈕變色，提醒不是壞掉
+function tfvMarkBtns(){
+  tfvDocs().forEach(doc=>doc.querySelectorAll('.tfv-btn[data-tfv]').forEach(b=>{
+    const cut=tfvItems().filter(x=>tfvOn(x.key) && !tfvAllowed(x.key,b.dataset.tfv)).map(x=>x.name);
+    b.classList.toggle('cut', cut.length>0);
+    b.title='這個格局要顯示哪些均線、指標'+(cut.length?'\n這個格局不顯示：'+cut.join('、'):'');
+  }));
+}
+const TFV_CSS=`.zoom-btn.tfv-btn{width:auto!important;padding:0 7px!important;font-size:10px!important;font-weight:700;white-space:nowrap}
+.zoom-btn.tfv-btn.cut{border-color:#f59e0b!important;color:#fbbf24!important}
+.tfv-pop{position:fixed;z-index:10050;width:334px;max-width:calc(100vw - 12px);max-height:80vh;overflow:auto;background:#18181b;border:1px solid #38383f;border-radius:12px;padding:10px;box-shadow:0 12px 40px rgba(0,0,0,.8);color:#fff;font-size:12px;line-height:1.4;box-sizing:border-box}
+.tfv-hd{display:flex;align-items:center;font-weight:800;margin-bottom:6px}.tfv-hd span{flex:1}
+.tfv-pop button{font-family:inherit;cursor:pointer}
+.tfv-x{border:0;background:none;color:#b0b0c0;font-size:16px;line-height:1;padding:2px 6px}
+.tfv-g{display:grid;grid-template-columns:minmax(0,1fr) repeat(4,44px);gap:4px;align-items:center}
+.tfv-g .h{color:#b0b0c0;font-size:11px;font-weight:700;margin-top:6px}
+.tfv-g .t{border:0;background:none;color:#b0b0c0;font-size:11px;font-weight:800;padding:3px 0;margin-top:6px;border-radius:5px}
+.tfv-g .t:hover,.tfv-g .n:hover{background:#2a2a30}
+.tfv-g .t.me{color:#60a5fa}
+.tfv-g .n{border:0;background:none;color:#fff;text-align:left;font-size:12px;padding:4px 2px;border-radius:5px;display:flex;align-items:center;gap:6px;min-width:0}
+.tfv-g .n i{flex:none;width:14px;height:3px;border-radius:2px}
+.tfv-g .c{height:26px;border-radius:6px;border:1px solid #38383f;background:#1f1f23;color:transparent;font-size:13px;font-weight:800;padding:0}
+.tfv-g .c:hover{border-color:#8a8a99}
+.tfv-g .c.on{background:#2563eb;border-color:#2563eb;color:#fff}
+.tfv-g .c.me:not(.on){border-color:#60a5fa}
+.tfv-ft{color:#8a8a99;font-size:10.5px;line-height:1.6;margin-top:8px}`;
+function tfvStyle(doc){ if(doc.getElementById('tfvCss')) return; const s=doc.createElement('style'); s.id='tfvCss'; s.textContent=TFV_CSS; doc.head.appendChild(s); }
+function tfvClose(){ if(tfvPop){ try{ tfvPop.remove(); }catch(e){} } tfvPop=null; tfvTf=null; }
+function tfvOpen(anchor,tf){
+  const doc=anchor.ownerDocument, W=doc.defaultView, same=tfvPop && tfvPop._a===anchor; tfvClose(); if(same) return;
+  tfvStyle(doc); tfvTf=tf;
+  const p=tfvPop=doc.createElement('div'); p.className='tfv-pop'; p._a=anchor; doc.body.appendChild(p);
+  p.addEventListener('mousedown',e=>e.preventDefault());   // 不搶走焦點，方向鍵照樣可以走K棒
+  p.addEventListener('click',e=>{
+    const b=e.target.closest('button'); if(!b) return; const d=b.dataset;
+    if(d.x!=null) tfvClose(); else if(d.k) tfvToggle(d.k,d.t); else if(d.r) tfvRow(d.r); else if(d.c) tfvCol(d.c,d.p);
+  });
+  tfvRender();
+  const r=anchor.getBoundingClientRect(), h=p.offsetHeight, w=p.offsetWidth;
+  p.style.left=Math.max(6,Math.min(r.right-w, W.innerWidth-w-6))+'px';
+  p.style.top=(r.bottom+6+h<W.innerHeight ? r.bottom+6 : Math.max(6,Math.min(r.top-h-6, W.innerHeight-h-6)))+'px';
+  if(!doc._tfvBound){ doc._tfvBound=true;
+    doc.addEventListener('pointerdown',e=>{ if(tfvPop && !tfvPop.contains(e.target) && !(e.target.closest && e.target.closest('.tfv-trigger'))) tfvClose(); },true);
+    doc.addEventListener('keydown',e=>{ if(e.key==='Escape' && tfvPop){ tfvClose(); e.stopPropagation(); e.preventDefault(); } },true);
+  }
+}
+function tfvRender(){
+  const L=tfvItems(), me=tf=>tf===tfvTf?' me':'';
+  const part=(pre,title)=>`<span class="h">${title}</span>`+TF_ORDER.map(tf=>`<button class="t${me(tf)}" data-c="${tf}" data-p="${pre}" title="${tfDisp(tf)} 的${title}全部開／關">${tfDisp(tf)}</button>`).join('')
+    +L.filter(x=>x.key.startsWith(pre)).map(x=>`<button class="n" data-r="${x.key}" title="所有格局一起開／關">${x.c?`<i style="background:${x.c}"></i>`:''}<span>${escapeHtml(x.name)}</span></button>`
+      +TF_ORDER.map(tf=>{ const on=tfvShown(x.key,tf); return `<button class="c${on?' on':''}${me(tf)}" data-k="${x.key}" data-t="${tf}" aria-pressed="${on}" aria-label="${escapeHtml(x.name)} ${tfDisp(tf)}">✓</button>`; }).join('')).join('');
+  tfvPop.innerHTML=`<div class="tfv-hd"><span>⚙ 各格局要顯示什麼</span><button class="tfv-x" data-x aria-label="關閉">×</button></div>
+    <div class="tfv-g">${part('ma:','均線')}${part('ind:','指標')}</div>
+    <div class="tfv-ft">點格子＝這個格局開／關；點名稱＝所有格局一起；點 ${tfDisp('5k')} 這類標題＝那個格局整排。會自動記住。</div>`;
+}
+tfvStyle(document);
 
 // ---------- 指標①：美股開盤區間 ----------
 const RTH_MINUTES = MKT.rthLen;     // NQ：09:30–16:00 紐約時間 390 分；台指：日盤 60 根5分K
@@ -12442,7 +12895,7 @@ function snDrawChart(cv, s, opt){
     ctx.fillStyle=col; ctx.fillRect(x-bw/2,t,bw,bh);
   });
   ['m5','m10','m20','m60','m240'].forEach((k,mi)=>{
-    const ma=maConfig[mi]; if(!ma||!ma.on) return;
+    const ma=maConfig[mi]; if(!ma||!maShown(mi,tf)) return;
     ctx.strokeStyle=ma.c; ctx.lineWidth=mini?1:(mi>=3?2:1.5); ctx.beginPath(); let st=false;
     bars.forEach((b,i)=>{ const v=b[k]; if(v==null) return; st?ctx.lineTo(X(i),Y(v)):(ctx.moveTo(X(i),Y(v)),st=true); });
     ctx.stroke();
@@ -13085,7 +13538,7 @@ function mkClsRender(){
       <button class="sn-btn pri" onclick="mkClsSave(true)" title="存好之後馬上上傳到你的 GitHub repo">💾 儲存＋上傳 GitHub</button>
       <button class="sn-btn" onclick="mkClsSave()" title="只存在這台電腦（有設定同步的話 3 秒後也會自動上傳）">只存本機</button>
       <button class="sn-btn" onclick="${mkCls.id?`snOpenLib('${mkCls.id}')`:'snOpenLib()'}">🗂 打開行情分類</button>
-      <button class="sn-btn sns-status" onclick="snsOpen()">☁ 同步：未設定</button>
+      <button class="sn-btn sns-status" onclick="snsOpen()">同步：未設定</button>
       ${mkCls.id?'<button class="sn-btn danger" id="mkcDel" onclick="mkClsDelete()">刪除這天的分類</button>':''}
     </div>
     <div class="mkc-saved" id="mkcSaved">${mkCls.dirty?'有修改，記得按「💾 儲存＋上傳 GitHub」':''}</div>`;
@@ -13379,7 +13832,7 @@ function snMkPane(ctx, s, tf, x0, y0, w, h, mini){
   bars.forEach((b,i)=>{ const x=Math.round(X(i))+.5, col=b.c>=b.o?UP:DN;
     ctx.strokeStyle=col; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(x,Y(b.h)); ctx.lineTo(x,Y(b.l)); ctx.stroke();
     const t=Math.min(Y(b.o),Y(b.c)), bh=Math.max(Math.abs(Y(b.c)-Y(b.o)),1); ctx.fillStyle=col; ctx.fillRect(x-bw/2,t,bw,bh); });
-  ['m5','m10','m20','m60','m240'].forEach((k,mi)=>{ const ma=maConfig[mi]; if(!ma||!ma.on) return;
+  ['m5','m10','m20','m60','m240'].forEach((k,mi)=>{ const ma=maConfig[mi]; if(!ma||!maShown(mi,tf)) return;
     ctx.strokeStyle=ma.c; ctx.lineWidth=mini?1:(mi>=3?1.8:1.2); ctx.beginPath(); let st=false;
     bars.forEach((b,i)=>{ const v=b[k]; if(v==null) return; st?ctx.lineTo(X(i),Y(v)):(ctx.moveTo(X(i),Y(v)),st=true); }); ctx.stroke(); });
   _ind('top');
@@ -13668,11 +14121,11 @@ async function snsUploadNow(msgEl){
 function snsSetStatus(st){
   window._snsSt=st;
   const t=new Date(SNS.lastOk||0), hm=String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0');
-  const txt=!snsOn()?'☁ 同步：未設定'
-    : st==='busy'?'☁ 同步中…'
-    : st==='wait'?'☁ 等一下就同步'
+  const txt=!snsOn()?'同步：未設定'
+    : st==='busy'?'同步中…'
+    : st==='wait'?'等一下就同步'
     : st==='err'?'⚠ 同步失敗'
-    : (SNS.lastOk?'☁ 已同步 '+hm:'☁ 已設定');
+    : (SNS.lastOk?'已同步 '+hm:'已設定');
   document.querySelectorAll('.sns-status').forEach(el=>{ el.textContent=txt; el.classList.toggle('err',st==='err'); el.classList.toggle('ok',st==='ok'); el.title=st==='err'?SNS.lastErr:'GitHub 同步設定'; });
 }
 
@@ -13774,7 +14227,7 @@ function snrDfsInit(){
   snsSave();
 }
 // 跟著同步的設定（視窗位置這種跟螢幕有關的不同步）
-const SNR_PREF_KEYS=['nqIndicatorsOn','nqIndicatorOpts','nq_start_mode','nqTfLayout','nqBtnColSide','nqCfgCollapsed','nqStoryPanelOpen','nqStatsCmpOpen','nqSneMode','nqSneTablet','nqSneDockW'];
+const SNR_PREF_KEYS=['nqIndicatorsOn','nqIndicatorOpts','nq_start_mode','nqTfLayout','nqBtnColSide','nqCfgCollapsed','nqStoryPanelOpen','nqStatsCmpOpen','nqSneMode','nqSneTablet','nqSneDockW','nqTfOff','nqMaOn'];
 function snrPrefs(){ const o={}; let n=0; SNR_PREF_KEYS.forEach(k=>{ let v=null; try{ v=localStorage.getItem(k); }catch(e){} if(v!=null){ o[k]=v; n++; } }); return n?o:null; }
 function snrStr(m){ const o={}; Object.keys(m).forEach(k=>o[k]=JSON.stringify(m[k])); return o; }
 let snrLast=snrStr(snrCollect());
@@ -13848,6 +14301,7 @@ function snrMerge(remote){
   if(ch.has('s')||ch.has('f')){ try{ saveStoryStorage(); if(typeof renderStoryTimeline==='function') renderStoryTimeline(); if(mode1kBars.length) renderAll(); }catch(e){} }
   if(ch.has('p')){ try{
     indicatorOn=JSON.parse(localStorage.getItem('nqIndicatorsOn')||'{}')||{}; indicatorOpts=JSON.parse(localStorage.getItem('nqIndicatorOpts')||'{}')||{};
+    tfvLoad(); tfvRefresh();
     const sm=localStorage.getItem('nq_start_mode'); if(START_MODES.includes(sm)){ startMode=sm; const _b=document.getElementById('btnStartMode'); if(_b) _b.textContent='起始：'+startModeLabel(); }
     if(mode1kBars.length) renderAll(); }catch(e){} }
   snrLast=snrStr(snrCollect());   // 套用進來的不算本機修改
@@ -13868,7 +14322,7 @@ function snrPayloadPart(){
 // 多格局排列：上下／左右（主畫面、進場回顧、總體行情回顧、版本對比、行情檢視共用）
 // ============================================================
 function tfLayoutIsLR(){ return document.body.classList.contains('tf-lr'); }
-function tfLayoutLabel(){ return tfLayoutIsLR() ? '⬌ 左右' : '⬍ 上下'; }
+function tfLayoutLabel(){ return tfLayoutIsLR() ? '左右排' : '上下排'; }
 function toggleTfLayout(){
   const lr=!tfLayoutIsLR();
   document.body.classList.toggle('tf-lr', lr);
@@ -15862,10 +16316,10 @@ function dfsMainRender(){
   const b=document.getElementById('btnRand'), fb=document.getElementById('btnRandFolder'); if(!b) return;
   const on=dfsRandActive();
   b.classList.toggle('on',on);
-  b.textContent=on ? `🎲 隨機：開（還沒分類 ${dfsMainPool().length} 天）` : '🎲 隨機：關';
+  b.textContent=on ? `隨機：開（還沒分類 ${dfsMainPool().length} 天）` : '隨機：關';
   fb.style.display=on?'':'none';
   const mine=currentDay?dfs.folders.filter(f=>f.days.includes(currentDay)):[];
-  fb.textContent=mine.length ? `📁 ${mine.map(f=>f.name).join('、')} ▾` : '📁 加入資料夾 ▾';
+  fb.textContent=mine.length ? `📁 ${mine.map(f=>f.name).join('、')} ▾` : '加入資料夾 ▾';
   fb.classList.toggle('has',mine.length>0);
   if(document.getElementById('mfPop').classList.contains('show')) renderMainFpop();
 }
@@ -16034,7 +16488,7 @@ function dfsRenderHdr(){
     <button class="cbtn dim" onclick="dfsOrdStep(-1)" title="清單上一天（↑）">▲ 上一天</button>
     <button class="cbtn dim" onclick="dfsOrdStep(1)" title="清單下一天（↓）">▼ 下一天</button>
     <div class="nav-grp-lbl">隨機</div>
-    <button class="cbtn dim" onclick="dfsNext()" title="隨機出一天（＋）">🎲 隨機</button>
+    <button class="cbtn dim" onclick="dfsNext()" title="隨機出一天（＋）">隨機</button>
     <button class="cbtn dim" onclick="dfsPrev()" title="回到上一個隨機出的日子（－）">↶ 上一個</button>
     ${dfs.bt?`<div class="nav-gap"></div>
     <div class="nav-grp-lbl">換K棒</div>
@@ -16145,20 +16599,20 @@ function dfsTimeRange(bars, tf, fromTs, toTs, d){
 let dclsLR=(()=>{ try{ return localStorage.getItem('dcls_lr')!=='tb'; }catch(e){ return true; } })();
 function dclsApplyLay(){
   const w=document.getElementById('dclsCanvasMulti'); if(w) w.classList.toggle('lr', dclsLR);
-  const b=document.getElementById('dclsLay'); if(b) b.textContent=dclsLR?'⬌ 左右':'⬍ 上下';
+  const b=document.getElementById('dclsLay'); if(b) b.textContent=dclsLR?'左右排':'上下排';
 }
 function dclsToggleLay(){ dclsLR=!dclsLR; try{ localStorage.setItem('dcls_lr', dclsLR?'lr':'tb'); }catch(e){} dclsApplyLay(); requestAnimationFrame(()=>dclsChart.renderAll()); }
 // 均線：跟主畫面同一組設定（MA5/10/20/60/240），在這裡開關，主畫面也會跟著變
 function dclsRenderMa(){
   const el=document.getElementById('dclsMa'); if(!el) return;
   const anyOn=maConfig.some(m=>m.on);
-  el.innerHTML=maConfig.map((ma,i)=>`<button class="${ma.on?'':'off'}" onclick="dclsToggleMa(${i})" title="開／關 MA${ma.p}"><i style="background:${ma.c}"></i>MA${ma.p}</button>`).join('')
+  el.innerHTML=maConfig.map((ma,i)=>`<button class="${ma.on?((tfOff['ma:'+i]||[]).length?'part':''):'off'}" onclick="dclsToggleMa(${i})" title="開／關 MA${ma.p}${ma.on&&(tfOff['ma:'+i]||[]).length?'（目前只在 '+TF_ORDER.filter(t=>maShown(i,t)).map(tfDisp).join('、')+' 顯示）':''}"><i style="background:${ma.c}"></i>MA${ma.p}</button>`).join('')
     +`<button onclick="dclsToggleMa(-1)" title="全部均線顯示／隱藏">${anyOn?'隱藏均線':'顯示均線'}</button>`;
 }
 function dclsToggleMa(i){
   if(i<0){ try{ toggleAllMa(); }catch(e){ const on=!maConfig.some(m=>m.on); maConfig.forEach(m=>m.on=on); } }
   else { maConfig[i].on=!maConfig[i].on; try{ buildCfgRow(); rebuildMaBars(); if(mode1kBars.length) renderAll(); }catch(e){} }
-  dclsRenderMa(); dclsChart.renderAll();
+  dclsRenderMa(); dclsChart.renderAll(); tfvAfter();
 }
 
 // 鍵盤：← → 上一根／下一根（空白鍵＝下一根）；↑ ↓ 或 －／＋ 上一天／下一天；1~9 把這天加進／拿出第 N 個資料夾；Esc 關閉
@@ -16249,7 +16703,7 @@ function hypToggleHint(){
   hypHintOn=!hypHintOn; try{ localStorage.setItem('hyp_hint', hypHintOn?'1':'0'); }catch(e){}
   hypHintBtn();
 }
-function hypHintBtn(){ const b=document.getElementById('hypHintBtn'); if(b){ b.textContent=hypHintOn?'💡 K棒提示：開':'💡 K棒提示：關'; b.classList.toggle('pri', hypHintOn); } }
+function hypHintBtn(){ const b=document.getElementById('hypHintBtn'); if(b){ b.textContent=hypHintOn?'K棒提示：開':'K棒提示：關'; b.classList.toggle('pri', hypHintOn); } }
 setTimeout(hypHintBtn,0);
 // 分類標頭：這天套用在哪些假設
 function hypHdrHtml(d){
@@ -16288,9 +16742,9 @@ function hypMount(doc, el, d, o){
     defView:(tf,bars)=>dclsDefView(tf, bars, d, false),
     placing:o.placing, onPlace:o.onPlace
   });
-  ch.buildCanvases();
+  tfvStyle(doc); ch.buildCanvases();
   const rec={ch, d, el, alive:()=>{ try{ return el.isConnected && doc.defaultView && !doc.defaultView.closed; }catch(e){ return false; } }};
-  _hypCharts.push(rec);
+  _hypCharts.push(rec); tfvMarkBtns();
   const go=()=>{ try{ ch.renderAll(); }catch(e){ console.warn(e); } };
   try{ doc.defaultView.requestAnimationFrame(go); }catch(e){ go(); }
   return { render:go, reset:()=>{ ch.resetAll(); go(); }, destroy:()=>{ const i=_hypCharts.indexOf(rec); if(i>=0) _hypCharts.splice(i,1); } };
@@ -16430,126 +16884,6 @@ function dfsRenderSide(){
   box.innerHTML=html;
 }
 try{ _dfsSyncSig=dfsSyncFolders(); dfsSave(); }catch(e){ console.warn(e); }
-</script>
-<script>
-/* 自動分類：美股開盤（夏 21:30／冬 22:30）到台灣 00:00，5 分K 只要碰到 5/240（低點 ≤ MA240 ≤ 高點）
-   → 自動放進假設日誌的「美盤碰 5/240」策略資料夾（只新增；你自己拿出來的日子不會再被塞回去）
-   新資料進來的日子也會自動分類 */
-(()=>{
-const KEY='nq-notes-v1', DONE='nqMa240_done_v1';
-const DESC='自動分類：美股開盤（夏令 21:30／冬令 22:30）到台灣時間 00:00 之間，5 分K 的高低點有碰到該均線（低點 ≤ 均線 ≤ 高點）。';
-const ICON='⚪', TITLE='美盤碰 5/240';
-const OLD=['美盤碰 5/240＋5/60（兩條都碰）','美盤只碰 5/240','美盤只碰 5/60'];
-function loadDb(){ let db=null; try{db=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){} if(!db||typeof db!=='object') db={};
-  db.pages=Array.isArray(db.pages)?db.pages:[]; db.links=Array.isArray(db.links)?db.links:[]; return db; }
-// 清掉上一版自動建的三個資料夾（只刪標題、說明都完全一樣的）
-function cleanupOld(){
-  if(localStorage.getItem('nqMaCleanup_v1')) return false;
-  const db=loadDb(), ids=new Set(db.pages.filter(p=>OLD.includes(p.title)&&p.blocks&&p.blocks[0]&&p.blocks[0].html===DESC).map(p=>p.id));
-  if(ids.size){ db.pages=db.pages.filter(p=>!ids.has(p.id)); db.links=db.links.filter(l=>!ids.has(l.pid));
-    if(!db.pages.some(p=>p.id===db.currentId)) db.currentId=db.pages[0]?db.pages[0].id:undefined;
-    localStorage.setItem(KEY, JSON.stringify(db)); }
-  localStorage.removeItem('nqMaAuto_done_v1'); localStorage.setItem('nqMaCleanup_v1','1'); return ids.size>0;
-}
-function run(){
-  if(typeof DATA==='undefined'||typeof DAYS==='undefined'||!DAYS.length||typeof MKT==='undefined') return false;
-  if(MKT.id!=='nq') return true;
-  let changed=cleanupOld();
-  let done={}; try{done=JSON.parse(localStorage.getItem(DONE)||'{}')||{}}catch(e){}
-  const add=[]; let newDone=false;
-  DAYS.forEach(d=>{
-    if(done[d]) return; const v=DATA[d]; if(!v||!v['1k']||!v['1k'].length||!v['5k']) return;
-    const k1=v['1k'], lo=k1[0].idx, hi=k1[k1.length-1].idx, op={'06:00':'21:30','07:00':'22:30'}[k1[0].ts]; if(!op) return;
-    const bars=v['5k'].filter(b=>b.idx>=lo&&b.idx<=hi&&b.ts>=op&&b.ts<='23:55');
-    if(!bars.length||bars[bars.length-1].ts!=='23:55') return;           // 休市或還沒收到 00:00：之後再判斷
-    done[d]=1; newDone=true;
-    if(bars.some(b=>b.m240==null)) return;                               // 均線還算不出來（資料第一天）
-    if(bars.some(b=>b.l<=b.m240&&b.m240<=b.h)) add.push(d);
-  });
-  if(add.length){
-    const db=loadDb(), uid=()=>Math.random().toString(36).slice(2,10), now=new Date().toISOString();
-    let p=db.pages.find(x=>x.title===TITLE);
-    if(!p){ p={id:uid(),icon:ICON,title:TITLE,blocks:[{id:uid(),type:'p',html:DESC,indent:0}],createdAt:now,updatedAt:now}; db.pages.push(p); }
-    add.forEach(d=>{ if(!db.links.some(l=>l.pid===p.id&&l.d===d&&(l.m||'nq')==='nq')) db.links.push({id:uid(),pid:p.id,bid:'',d,m:'nq',note:'',at:now}); });
-    if(!db.currentId&&db.pages[0]) db.currentId=db.pages[0].id;
-    localStorage.setItem(KEY, JSON.stringify(db)); changed=true;
-  }
-  if(newDone) localStorage.setItem(DONE, JSON.stringify(done));
-  if(changed){ try{ _hypLsVer++; _hypHC.k=null; }catch(e){} try{ dfsRenderAll(); dfsSave(); dfsMainRender(); }catch(e){} try{ mfRender(); }catch(e){} }
-  return true;
-}
-let n=0; const t=setInterval(()=>{ let ok=false; try{ok=run()}catch(e){console.warn('MA240 自動分類',e);ok=true} if(ok||++n>240) clearInterval(t); },500);
-})();
-
-/* ============================================================
-   主畫面 📁 回測資料夾：選一個資料夾後，「明天」（＋）從資料夾裡隨機出一天（一輪內不重複），
-   「昨天」（－）回到上一個出過的日子。跟 🎲 隨機模式二選一。
-   ============================================================ */
-const MF_KEY='nqMainFolder_v1';
-let MF=(()=>{ try{ return JSON.parse(localStorage.getItem(MF_KEY)||'null')||{}; }catch(e){ return {}; } })();
-MF.hist=MF.hist||{};
-function mfSave(){ try{ localStorage.setItem(MF_KEY, JSON.stringify(MF)); }catch(e){} }
-function mfFolder(){ return MF.fid ? (dfs.folders||[]).find(f=>f.id===MF.fid) : null; }
-function mfActive(){ return !!mfFolder() && !clsReplayActive; }
-function mfDays(){ const f=mfFolder(); return f ? f.days.filter(dfsDayOk) : []; }
-function mfHist(){ let h=MF.hist[MF.fid]; if(!h||!Array.isArray(h.list)) h=MF.hist[MF.fid]={list:[],ptr:-1,round:[]};
-  h.round=Array.isArray(h.round)?h.round:[]; h.list=h.list.filter(d=>DATA[d]); if(h.ptr>=h.list.length) h.ptr=h.list.length-1; return h; }
-function mfNext(){
-  const h=mfHist();
-  if(h.ptr<h.list.length-1){ h.ptr++; mfSave(); dfsMainGo(h.list[h.ptr]); mfRender(); return; }
-  const P=mfDays(); if(!P.length){ dfsFlash('這個資料夾還沒有日子'); return; }
-  let c=P.filter(d=>!h.round.includes(d));
-  if(!c.length){ h.round=[]; c=P.filter(d=>d!==currentDay); if(!c.length) c=P; dfsFlash('這個資料夾看完一輪了，重新隨機'); }
-  const d=c[Math.floor(Math.random()*c.length)];
-  h.round.push(d); h.list.push(d); h.ptr=h.list.length-1; if(h.list.length>1000){ h.list.shift(); h.ptr--; }
-  mfSave(); dfsMainGo(d); mfRender();
-}
-function mfPrev(){ const h=mfHist(); if(h.ptr>0){ h.ptr--; mfSave(); dfsMainGo(h.list[h.ptr]); mfRender(); } else dfsFlash('已經是第一天'); }
-function mfSelect(fid){
-  mfClosePop(); MF.fid=fid||null; mfSave();
-  if(MF.fid){
-    if(clsReplayActive){ alert('請先退出「🎯 分類回測」'); MF.fid=null; mfSave(); mfRender(); return; }
-    if(dfs.rand){ dfs.rand=false; dfsSave(); dfsMainRender(); }
-    const h=mfHist(); if(h.ptr>=0) dfsMainGo(h.list[h.ptr]); else mfNext();
-  }
-  mfRender();
-}
-function mfRender(){
-  const b=document.getElementById('btnMainFolder'); if(!b) return;
-  try{ dfsSyncFolders(); }catch(e){}
-  const f=mfFolder();
-  if(!f){ b.classList.remove('on'); b.textContent='📁 回測資料夾：關 ▾'; return; }
-  const P=mfDays(), h=mfHist(), seen=h.round.filter(d=>P.includes(d)).length;
-  b.classList.add('on'); b.textContent=`📁 回測：${f.icon?f.icon+' ':''}${f.name}（這輪 ${seen}/${P.length} 天）▾`;
-}
-function mfClosePop(){ const p=document.getElementById('mfbPop'); if(p) p.classList.remove('show'); }
-function mfTogglePop(btn){
-  const p=document.getElementById('mfbPop'); if(p.classList.contains('show')){ mfClosePop(); return; }
-  try{ dfsSyncFolders(); }catch(e){}
-  p.innerHTML=`<div class="mf-t">主畫面回測哪個資料夾？（明天＝隨機下一天，昨天＝上一天）</div>
-    <div class="mf-fi${MF.fid?'':' in'}" style="--c:#94a3b8" onclick="mfSelect(null)"><span class="ck">${MF.fid?'':'✓'}</span><span class="nm">關（一般換日）</span></div>`+
-    (dfs.folders.length ? dfs.folders.map(f=>{ const on=f.id===MF.fid;
-      return `<div class="mf-fi${on?' in':''}" style="--c:${f.color}" onclick="mfSelect('${f.id}')"><span class="ck">${on?'✓':''}</span><span class="nm">${f.icon?dclsEsc(f.icon)+' ':''}${dclsEsc(f.name)}</span><span class="n">${f.days.length} 天</span></div>`; }).join('')
-      : '<div class="mf-empty">還沒有資料夾</div>');
-  p.classList.add('show');
-  const r=btn.getBoundingClientRect(); p.style.top=(r.bottom+6)+'px'; p.style.left=Math.max(6,Math.min(window.innerWidth-300,r.left))+'px';
-}
-(()=>{
-  const rb=document.getElementById('btnRand'); if(!rb) return;
-  const b=document.createElement('button'); b.className='day-btn'; b.id='btnMainFolder';
-  b.title='📁 在主畫面回測某個資料夾：明天（＋）從資料夾裡隨機出一天，昨天（－）回上一個'; b.style.cssText='font-size:12px;padding:0 8px;width:auto;';
-  b.onclick=()=>mfTogglePop(b); rb.after(b);
-  const p=document.createElement('div'); p.id='mfbPop'; p.className='mf-pop'; document.body.appendChild(p);
-  const st=document.createElement('style'); st.textContent='#btnMainFolder.on{background:#0e7490;border-color:#0e7490;color:#fff;}'; document.head.appendChild(st);
-  document.addEventListener('mousedown',e=>{ if(p.classList.contains('show') && !p.contains(e.target) && e.target!==b) mfClosePop(); });
-  // 換日接上資料夾回測
-  const gn=goNextDay, gp=goPrevDay, tr=toggleRandMode;
-  goNextDay=function(){ if(mfActive()){ mfNext(); return; } return gn.apply(this,arguments); };
-  goPrevDay=function(){ if(mfActive()){ mfPrev(); return; } return gp.apply(this,arguments); };
-  [['btnPrevDay2',gp,()=>goPrevDay()],['btnNextDay2',gn,()=>goNextDay()]].forEach(([id,o,w])=>{ const el=document.getElementById(id); if(el){ el.removeEventListener('click',o); el.addEventListener('click',w); } });
-  toggleRandMode=function(){ if(!dfs.rand && MF.fid){ MF.fid=null; mfSave(); } const r=tr.apply(this,arguments); mfRender(); return r; };
-  mfRender();
-})();
 </script>
 </body>
 </html>
